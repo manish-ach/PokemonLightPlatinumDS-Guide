@@ -4,6 +4,7 @@ export function getStaticPaths() { return langPaths(); }
 import Base from '../../../layouts/Base.astro';
 import PageHead from '../../../components/PageHead.astro';
 import Plate from '../../../components/Plate.astro';
+import Icon from '../../../components/Icon.astro';
 import { ALLSPECIES, ALOLAN_BY_BASE, spPath, SPRITE, TYPES, cap, ACQ, STARTER_BASES, PHENOM_BY_MON, OUTBREAK_BY_MON, SAFARI_MONS, HEADBUTT_MONS, HONEY_MONS } from '../../../lib/data.js';
 /* The one page allowed to be long: a grid of every entry, filtered in place. */
 /* encounter labels, in the order they stack in a tile's corner */
@@ -24,29 +25,52 @@ const LABELS = [
     <p class="count"><output id="dexcount">{ALLSPECIES.length}</output> {t('of')} {ALLSPECIES.length}</p>
   </PageHead>
 
-  <div class="dexbar" role="group" aria-label={t('Filters')}>
-    <div class="chips">
-      {/* the eighteen types fold into one control; what is picked shows on it */}
-      <details class="typesel" data-typesel>
-        <summary class="chip typesel__btn">
-          <span class="typesel__label" data-type-label>{t('Type')}</span>
-          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
-        </summary>
-        <div class="typesel__panel" role="group" aria-label={t('Type')}>
-          {TYPES.map((ty) => <button type="button" class={`chip plate p-${ty}`} data-type={ty} aria-pressed="false">{typeName(ty)}</button>)}
-        </div>
-      </details>
-      <button type="button" class="chip" data-scope="dex" aria-pressed="false">{t('In the dex')}</button>
-      <button type="button" class="chip" data-scope="nondex" aria-pressed="false">{t('Not in the dex')}</button>
-      <button type="button" class="chip" data-alolan aria-pressed="false">{t('Alolan forms')}</button>
-      <button type="button" class="chip" data-tag="starter" aria-pressed="false">{t('Starters')}</button>
-      <button type="button" class="chip" data-tag="phenom" aria-pressed="false">{t('Phenomena')}</button>
-      <button type="button" class="chip" data-tag="outbreak" aria-pressed="false">{t('Mass outbreak')}</button>
-      <button type="button" class="chip" data-tag="safari" aria-pressed="false">{t('Safari Zone')}</button>
-      <button type="button" class="chip" data-tag="headbutt" aria-pressed="false">{t('Headbutt trees')}</button>
-      <button type="button" class="chip" data-tag="honey" aria-pressed="false">{t('Honey trees')}</button>
-      <button type="button" class="btn btn--quiet btn--sm" data-clear>{t('Clear')}</button>
+  {/* wide: a row of chips under the title. Phone: the same controls are a
+     sheet that rises from the bottom edge, raised by a button floating over
+     the list, and one line under the title says what is picked. */}
+  <div class="dexbar" data-dexbar>
+    <p class="dexbar__now" data-filter-now hidden><span data-filter-text></span><button type="button" class="btn btn--quiet btn--sm" data-clear>{t('Clear')}</button></p>
+    <div class="fshade" data-filter-close aria-hidden="true"></div>
+    <div class="chips" id="dexfilters" role="group" aria-label={t('Filters')}>
+      <div class="fsheet__head">
+        <span class="fsheet__title">{t('Filters')}</span>
+        <button class="sheet__close" type="button" data-filter-close aria-label={t('Close')}><Icon name="close" size={22} /></button>
+      </div>
+      <div class="fgroup fgroup--type">
+        <span class="fgroup__l">{t('Type')}</span>
+        {/* the eighteen types fold into one control; what is picked shows on it */}
+        <details class="typesel" data-typesel>
+          <summary class="chip typesel__btn">
+            <span class="typesel__label" data-type-label>{t('Type')}</span>
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+          </summary>
+          <div class="typesel__panel" role="group" aria-label={t('Type')}>
+            {TYPES.map((ty) => <button type="button" class={`chip plate p-${ty}`} data-type={ty} aria-pressed="false">{typeName(ty)}</button>)}
+          </div>
+        </details>
+      </div>
+      <div class="fgroup">
+        <span class="fgroup__l">Dex</span>
+        <button type="button" class="chip" data-scope="dex" aria-pressed="false">{t('In the dex')}</button>
+        <button type="button" class="chip" data-scope="nondex" aria-pressed="false">{t('Not in the dex')}</button>
+        <button type="button" class="chip" data-alolan aria-pressed="false">{t('Alolan forms')}</button>
+      </div>
+      <div class="fgroup">
+        <span class="fgroup__l">{t('Comes from')}</span>
+        <button type="button" class="chip" data-tag="starter" aria-pressed="false">{t('Starters')}</button>
+        <button type="button" class="chip" data-tag="phenom" aria-pressed="false">{t('Phenomena')}</button>
+        <button type="button" class="chip" data-tag="outbreak" aria-pressed="false">{t('Mass outbreak')}</button>
+        <button type="button" class="chip" data-tag="safari" aria-pressed="false">{t('Safari Zone')}</button>
+        <button type="button" class="chip" data-tag="headbutt" aria-pressed="false">{t('Headbutt trees')}</button>
+        <button type="button" class="chip" data-tag="honey" aria-pressed="false">{t('Honey trees')}</button>
+      </div>
+      <button type="button" class="btn btn--quiet btn--sm dexbar__clear" data-clear>{t('Clear')}</button>
+      <div class="fsheet__foot">
+        <button type="button" class="btn" data-clear>{t('Clear')}</button>
+        <button type="button" class="btn btn--primary" data-filter-close>{t('Show')} <output data-dexcount>{ALLSPECIES.length}</output> Pokémon</button>
+      </div>
     </div>
+    <button type="button" class="fpill" data-filter-open aria-expanded="false" aria-controls="dexfilters"><Icon name="filter" size={24} /><span class="fpill__l">{t('Filters')}</span><b class="fpill__n num" data-filter-n hidden></b></button>
   </div>
 
   {/* one sheet of cells rather than six hundred cards: the sprite is what you look for */}
@@ -118,6 +142,72 @@ const LABELS = [
     .tile__flag--al { right: auto; left: 8px; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 2px 4px 0; line-height: 1.2; }
     .tile.is-dimmed { opacity: 0.4; }
     .tile.is-alolan { background: var(--info-soft); }
+
+    /* the sheet's own parts are the phone's; wide, the groups dissolve into the one row of chips */
+    .fsheet__head, .fsheet__foot, .fgroup__l, .fpill, .fshade, .dexbar__now { display: none; }
+    .fgroup { display: contents; }
+
+    @media (max-width: 719px) {
+      .dexbar { margin-bottom: var(--sp-3); }
+      /* room at the end of the list, so the floating button never covers the last row */
+      .dexgrid { margin-bottom: 72px; }
+      /* what is picked, in one line, with the way to drop it */
+      .dexbar__now:not([hidden]) { display: flex; align-items: center; gap: var(--sp-2); margin-top: calc(var(--sp-2) * -1); font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+      .dexbar__now span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .dexbar__now .btn { flex: none; margin-right: calc(var(--sp-3) * -1); }
+
+      /* the button: a round of the sign's navy fixed in the bottom right corner,
+         under the thumb. One size whatever the language; its name is read out,
+         not written, and a yellow count sits on its shoulder when filters are on. */
+      .fpill {
+        position: fixed; z-index: var(--z-sticky);
+        right: calc(var(--sp-4) + env(safe-area-inset-right, 0px)); bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+        display: grid; place-items: center; width: 56px; height: 56px; padding: 0;
+        border-radius: 50%; border: 1px solid color-mix(in oklch, var(--on-sign) 24%, transparent);
+        background: var(--sign); box-shadow: var(--shadow-pop); color: var(--on-sign); font: inherit; cursor: pointer;
+        transition: opacity var(--t) var(--ease), translate var(--t) var(--ease);
+      }
+      .fpill.is-away, .dexbar.is-open .fpill { opacity: 0; translate: 0 12px; pointer-events: none; }
+      .fpill:focus-visible { outline-offset: 3px; }
+      .fpill__l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .fpill__n:not([hidden]) { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 2px 5px 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--text-xs); box-shadow: 0 0 0 2px var(--bg); }
+
+      /* the sheet: the menu's shape, raised from the bottom edge over a scrim */
+      .fshade { display: block; position: fixed; z-index: var(--z-backdrop); inset: 0; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity 0.2s var(--ease), visibility 0s linear 0.2s; }
+      .dexbar.is-open .fshade { opacity: 1; visibility: visible; transition-delay: 0s; }
+      .chips {
+        position: fixed; z-index: var(--z-dialog); inset: auto 0 0 0;
+        display: grid; gap: var(--sp-4); align-content: start; align-items: stretch;
+        max-height: calc(100dvh - var(--bar-h)); overflow-y: auto; overscroll-behavior: contain;
+        padding: var(--sp-6) var(--sp-4) 0; border-radius: 18px 18px 0 0;
+        background: var(--surface); box-shadow: 0 -12px 40px oklch(0.15 0.02 258 / 0.3);
+        transform: translateY(100%); visibility: hidden;
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.24s;
+      }
+      .chips::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line-strong); }
+      .dexbar.is-open .chips { transform: none; visibility: visible; transition-delay: 0s; }
+      .fsheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: calc(var(--sp-2) * -1); }
+      .fsheet__title { font-size: var(--text-lg); font-weight: 800; letter-spacing: -0.01em; }
+      /* a group: its name, then its choices two across, each the full width of its half */
+      .fgroup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+      .fgroup__l { display: block; grid-column: 1 / -1; font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+      .fgroup .chip { justify-content: center; min-height: 40px; text-align: center; line-height: 1.15; }
+      /* types: all eighteen on show, four across; the folding control is the wide screen's */
+      .fgroup--type { grid-template-columns: minmax(0, 1fr); }
+      .typesel { position: static; }
+      .typesel__btn { display: none; }
+      .typesel__panel { position: static; grid-template-columns: repeat(4, minmax(0, 1fr)); width: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+      .typesel__panel .chip.plate { padding-inline: 2px; font-size: 0.8125rem; }
+      .dexbar__clear { display: none; }
+      /* the foot stays in reach however far the sheet is scrolled */
+      .fsheet__foot {
+        position: sticky; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2);
+        margin-inline: calc(var(--sp-4) * -1); padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+        background: var(--surface); border-top: 1px solid var(--line);
+      }
+      .fsheet__foot output { font-family: var(--mono); }
+    }
+    @media (max-width: 719px) and (prefers-reduced-motion: reduce) { .chips, .fshade { transition: none; } }
   </style>
 
   <script>
@@ -134,18 +224,29 @@ const LABELS = [
       const typeBtns = [...document.querySelectorAll('[data-type]')];
       const typeSel = document.querySelector('[data-typesel]');
       const typeLabel = document.querySelector('[data-type-label]'), typeWord = typeLabel?.textContent || '';
+      const phone = window.__dexPhone ||= matchMedia('(max-width: 719px)');
       /* the type panel closes on a click anywhere else, or on Escape */
       if (!window.__typeselWired) {
         window.__typeselWired = true;
-        document.addEventListener('click', (e) => { const sel = document.querySelector('[data-typesel][open]'); if (sel && !sel.contains(e.target)) sel.open = false; });
+        document.addEventListener('click', (e) => { if (phone.matches) return; const sel = document.querySelector('[data-typesel][open]'); if (sel && !sel.contains(e.target)) sel.open = false; });
+        /* in the phone's sheet the types are always laid out; wide, they fold away again */
+        phone.addEventListener('change', () => { const sel = document.querySelector('[data-typesel]'); if (sel) sel.open = phone.matches; if (!phone.matches) window.__dexSheetShut?.(); });
+        document.addEventListener('astro:before-swap', () => { document.documentElement.style.overflow = ''; });
       }
-      typeSel?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && typeSel.open) { typeSel.open = false; typeSel.querySelector('summary').focus(); } });
+      if (typeSel) typeSel.open = phone.matches;
+      typeSel?.addEventListener('keydown', (e) => { if (!phone.matches && e.key === 'Escape' && typeSel.open) { typeSel.open = false; typeSel.querySelector('summary').focus(); } });
       const scopeBtns = [...document.querySelectorAll('[data-scope][aria-pressed]')];
       const alBtn = document.querySelector('[data-alolan]');
       const tagBtns = [...document.querySelectorAll('button[data-tag]')];
       const search = document.getElementById('dexsearch');
       const out = document.getElementById('dexcount');
       const empty = document.getElementById('dexempty');
+      /* the phone's sheet: the button that raises it, the line that says what is picked */
+      const bar = document.querySelector('[data-dexbar]');
+      const opener = bar?.querySelector('[data-filter-open]'), sheet = document.getElementById('dexfilters');
+      const now = bar?.querySelector('[data-filter-now]'), nowText = bar?.querySelector('[data-filter-text]'), badge = bar?.querySelector('[data-filter-n]');
+      const outs = [...document.querySelectorAll('[data-dexcount]')];
+      let dirty = false;
       const types = new Set(); let scope = null; let alolan = false; let tag = null;
 
       const apply = () => {
@@ -168,8 +269,35 @@ const LABELS = [
             : typeWord;
         }
         if (out) out.textContent = String(n);
+        outs.forEach((o) => { o.textContent = String(n); });
         if (empty) empty.hidden = n > 0;
+        const word = (b) => b.textContent.trim();
+        const picked = [...typeBtns.filter((b) => types.has(b.dataset.type)), ...scopeBtns.filter((b) => b.dataset.scope === scope),
+          ...(alolan && alBtn ? [alBtn] : []), ...tagBtns.filter((b) => b.dataset.tag === tag)].map(word);
+        if (now && nowText) { now.hidden = picked.length === 0; nowText.textContent = picked.join(' · '); }
+        if (badge) { badge.hidden = picked.length === 0; badge.textContent = String(picked.length); }
+        dirty = true;
       };
+      const shut = () => {
+        if (!bar?.classList.contains('is-open')) return;
+        bar.classList.remove('is-open'); opener?.setAttribute('aria-expanded', 'false');
+        document.documentElement.style.overflow = ''; grid.inert = false;
+        /* the list changed under the sheet: bring its start back under the bar */
+        const top = grid.getBoundingClientRect().top;
+        if (dirty && top < 0) scrollTo({ top: scrollY + top - 72, behavior: 'auto' });
+        opener?.focus({ preventScroll: true });
+      };
+      window.__dexSheetShut = shut;
+      opener?.addEventListener('click', () => {
+        bar.classList.add('is-open'); opener.setAttribute('aria-expanded', 'true');
+        document.documentElement.style.overflow = 'hidden'; grid.inert = true; dirty = false;
+        sheet?.querySelector('.sheet__close')?.focus({ preventScroll: true });
+      });
+      bar?.querySelectorAll('[data-filter-close]').forEach((c) => c.addEventListener('click', shut));
+      sheet?.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(); });
+      /* the button steps aside once the foot of the page is on screen */
+      const foot = document.querySelector('.foot');
+      if (foot && opener && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => opener.classList.toggle('is-away', e.isIntersecting)).observe(foot);
       const swap = () => {
         for (const t of tiles) {
           if (!t.dataset.alolan) { t.classList.toggle('is-dimmed', alolan); continue; }
@@ -204,7 +332,7 @@ const LABELS = [
         types.clear(); scope = null; tag = null; if (alolan) { alolan = false; swap(); }
         if (search) search.value = '';
         [...typeBtns, ...scopeBtns, ...tagBtns, alBtn].forEach((b) => b && b.setAttribute('aria-pressed', 'false'));
-        apply(); search?.focus();
+        apply(); if (!phone.matches) search?.focus();
       }));
       apply();
     };

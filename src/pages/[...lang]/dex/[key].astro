@@ -4,6 +4,7 @@ import Base from '../../../layouts/Base.astro';
 import PageHead from '../../../components/PageHead.astro';
 import Plate from '../../../components/Plate.astro';
 import Note from '../../../components/Note.astro';
+import Dock from '../../../components/Dock.astro';
 import Shot from '../../../components/Shot.astro';
 import Stepper from '../../../components/Stepper.astro';
 import { ALLSPECIES, ALOLAN, ALOLAN_BY_BASE, SPECIES, NONDEX, spKey, spPath, SPRITE, href, ACQ, PHENOM_BY_MON, OUTBREAK_BY_MON, WILD_BY_MON, placePath, WILD_BY_PLACE, EGG_BASES, breedFrom, REACHABLE, STARTER_BASES, evolveFrom, SPECIES_BY_NAME } from '../../../lib/data.js';
@@ -55,7 +56,7 @@ const link = (name) => { const s = SPECIES_BY_NAME.get(name); return s ? spPath(
   </PageHead>
 
   <div class="entry">
-    <div class="entry__art">
+    <div class="entry__art" data-panel="about">
       <img src={SPRITE(sp.nat, sp.shiny)} alt={`${monName(sp.name)}${sp.shiny ? ` (${t('shiny')})` : ''}`} width="112" height="112" />
       <dl class="kv kv--tight">
         <div><dt>Zhery</dt><dd>{sp.reg ? <span class="shield">{String(sp.reg).padStart(3, '0')}</span> : '—'}</dd></div>
@@ -69,7 +70,7 @@ const link = (name) => { const s = SPECIES_BY_NAME.get(name); return s ? spPath(
     </div>
 
     <div class="entry__body">
-      <section>
+      <section data-panel="get">
         <h2>{t('How to get it')}</h2>
         {known ? (
           <div class="table-wrap"><table class="table">
@@ -95,7 +96,7 @@ const link = (name) => { const s = SPECIES_BY_NAME.get(name); return s ? spPath(
       </section>
 
       {sp.entry && (
-        <section>
+        <section data-panel="about">
           <h2>{t('Dex entry')}</h2>
           <blockquote class="quote">
             <p>{entryOf(sp)}</p>
@@ -103,7 +104,7 @@ const link = (name) => { const s = SPECIES_BY_NAME.get(name); return s ? spPath(
         </section>
       )}
 
-      <section>
+      <section data-panel="stats">
         <h2>{t('Base stats')} <span class="small muted num">{total}</span></h2>
         <div class="table-wrap"><table class="table stats">
           <tbody>
@@ -115,6 +116,12 @@ const link = (name) => { const s = SPECIES_BY_NAME.get(name); return s ? spPath(
       </section>
     </div>
   </div>
+
+  {/* on a phone: the entry in three parts, with the neighbours at the ends of the bar */}
+  <Dock back={{ href: href('dex/'), label: 'Dex' }}
+    tabs={[{ id: 'about', label: t('Overview'), icon: 'info' }, { id: 'get', label: t('Where'), icon: 'places' }, { id: 'stats', label: t('Stats'), icon: 'stats' }]}
+    prev={ring.length > 1 ? { href: spPath(prev), name: monName(prev.name), num: numOf(prev) } : null}
+    next={ring.length > 1 ? { href: spPath(next), name: monName(next.name), num: numOf(next) } : null} />
 
   <style>
     .entry { display: grid; gap: var(--sp-6); align-items: start; }

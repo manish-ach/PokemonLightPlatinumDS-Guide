@@ -352,6 +352,28 @@ themselves: **Pokémon** (Dex, then the five lists cut from it) and **Others**
 trigger is yellow when any page under it is current, and so is that page's row.
 On the home board the five lists are slim rows with a count and no blurb.
 
+### The phone shell
+
+Below 720px the site borrows the shell of the Origin HeartGold guide (the
+same author's other site), in this site's own colours:
+
+- **Menu sheet** (`.sheet--menu`) — the menu button opens a sheet that rises
+  from the bottom edge, with a grab handle and a close button. Every section
+  is a tile (`.tiles`, `.mtile`), three across, with a pictogram
+  (`Icon.astro`) in its line's colour; the current section's tile is yellow.
+  Under the tiles, the theme as three positions: Light, Dark, Auto
+  (`.themeseg`). From 720px to the wide nav the same sheet drops from the bar.
+- **Dock** (`Dock.astro`, `.dock`) — on a dex entry, a place and a gym, a navy
+  bar on the bottom edge. Its ends step to the neighbouring page; between
+  them, one tab per part of the page, and only the picked part is on screen.
+  The current tab's pictogram sits on a yellow pill. A page marks its parts
+  with `data-panel="<id>"` and passes the same ids to `<Dock tabs>`; the
+  script marks the others `data-panel-off`, which only the phone stylesheet
+  hides, so wider screens keep the whole page in one scroll.
+- **Back pill** (`.dockback`) — floats above the dock and returns to the list.
+  With it and the dock's ends on screen, the crumb and the stepper at the top
+  of the page are hidden on phones.
+
 A page made of a few long groups may turn them into tabs (`.jump`, on Places):
 only the picked group is on the page. From 720px up the tabs are a bar under the
 title that sticks below the main nav, the current one a yellow block, each with
@@ -363,6 +385,14 @@ when the footer arrives.
 The language switch (`.lang`) sits in the bar at every width: EN and ES in mono,
 the current one a yellow block. Under 480px the theme switch moves into the menu
 sheet to give it room.
+
+**Lists on a phone.** No panel holds a list's rows together. On the Places list a town or a cave is a block of its own with room around it; routes stay stops on the line; the summary is names on the page (towns as stops down a line, routes as shields strung on one). A place's block is its name (a gym town carries its number beside it), the line the game's own map gives it (`src/data/placeblurbs.json`), and one row of sprites that runs off under a fade. Tallies, encounter names and event lists wait on the place's own page, where the same line sits under the title. Only a place with no line yet falls back to its tallies and one line of events. Sprites in that row are 48px and smooth, never two rows.
+
+**Filters on a phone.** A list with more than one kind of filter does not wrap its chips under the title. A round navy button of one fixed size sits in the bottom right corner (the filter pictogram, named "Filters" for screen readers, with a yellow count on its shoulder when any are on) and raises a bottom sheet in the menu's shape: each group named, its choices two across, the types four across, and a foot that stays in reach with Clear and "Show n Pokémon". Under the title, one line names what is picked.
+
+**Language on a phone.** The EN/ES switch leaves the bar and sits in the menu sheet as a two-position control above the theme's.
+
+**The footer** closes the home page only. Every other page ends where its content does, with room left for whatever bar or pill floats over it.
 
 ### Number shields
 `.shield` is the signature component: a small navy block holding a real number

@@ -27,6 +27,7 @@ import romitems from '../data/romitems.json';
 import itemsprites from '../data/itemsprites.json';
 import dexnav from '../data/dexnavshots.json';
 import evolutions from '../data/evolutions.json';
+import blurbs from '../data/placeblurbs.json';
 import { isEs, t, markPlain, ES_NAME as ES } from './i18n.js';
 
 const ROOT = process.cwd(); /* the project root: import.meta.url points at the bundled chunk during a build */
@@ -313,6 +314,8 @@ export const medalIcon = (m) => ICON_BY_KEY.get(ICON_ALIAS[m.name] || itemKey(m.
 /* the original Spanish names live with the rest of the language code */
 export const ES_NAME = ES;
 export const PLACES = placesRaw;
+/* what the game's own map says of a place, where we have it */
+export const PLACE_BLURB = (name) => blurbs[name] || '';
 export const WILDAT = wildlocations;
 export const WILD_BY_PLACE = new Map(WILDAT.map((w) => [w.place, w]));
 export const WILD_BY_MON = new Map();

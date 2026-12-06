@@ -1,0 +1,74 @@
+---
+/* The phone dock: a bar along the bottom edge of a detail page, where the
+   thumb is. Its ends step to the neighbouring page; between them, one tab per
+   part of the page, and only the picked part is on screen. A pill floating
+   above it goes back to the list. Wider than a phone, none of this shows and
+   the page is one scroll, as before.
+
+   A page marks its parts with data-panel="<id>" (several elements may share an
+   id) and passes the same ids here. With one part or none there are no tabs,
+   and the ends carry their page's name instead. */
+import Icon from './Icon.astro';
+import { t } from '../lib/i18n.js';
+interface Tab { id: string; label: string; icon: string; }
+interface Turn { href: string; name: string; num?: string; }
+interface Props { tabs?: Tab[]; prev?: Turn | null; next?: Turn | null; back?: { href: string; label: string }; }
+const { tabs = [], prev, next, back } = Astro.props;
+const many = tabs.length > 1;
+const bar = many || !!prev || !!next;
+---
+{back && <a class:list={['dockback', { 'dockback--low': !bar }]} href={back.href}><Icon name="prev" size={18} />{back.label}</a>}
+{bar && (
+  <nav class:list={['dock', { 'dock--turns': !many }]} aria-label={t('Parts of this page')} data-dock>
+    {prev
+      ? <a class="dock__turn" href={prev.href} rel="prev" aria-label={`${t('Previous')}, ${prev.name}`}><Icon name="prev" size={22} /><span class="dock__l">{many ? prev.num : prev.name}</span></a>
+      : <span class="dock__turn" aria-hidden="true"></span>}
+    {many && tabs.map((x, i) => (
+      <button type="button" class="dock__tab" data-dock-tab={x.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+        <span class="dock__ic"><Icon name={x.icon} size={22} /></span><span class="dock__l">{x.label}</span>
+      </button>
+    ))}
+    {next
+      ? <a class="dock__turn" href={next.href} rel="next" aria-label={`${t('Next')}, ${next.name}`}><Icon name="next" size={22} /><span class="dock__l">{many ? next.num : next.name}</span></a>
+      : <span class="dock__turn" aria-hidden="true"></span>}
+  </nav>
+)}
+
+<script>
+  const init = () => {
+    const dock = document.querySelector('[data-dock]');
+    if (!dock || dock.dataset.wired) return;
+    const tabs = [...dock.querySelectorAll('[data-dock-tab]')];
+    if (tabs.length < 2) return;
+    dock.dataset.wired = '1';
+    const panels = [...document.querySelectorAll('[data-panel]')];
+    const select = (id, top) => {
+      tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dockTab === id)));
+      /* the stylesheet hides a part marked off on a phone only, so a wide screen keeps the whole page */
+      panels.forEach((p) => p.toggleAttribute('data-panel-off', p.dataset.panel !== id));
+      if (top) scrollTo({ top: 0, behavior: 'auto' });
+    };
+    /* a link to something inside a part (#aurora) opens the part that holds it */
+    const wanted = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return null;
+      if (tabs.some((b) => b.dataset.dockTab === id)) return id;
+      return document.getElementById(id)?.closest('[data-panel]')?.dataset.panel || null;
+    };
+    tabs.forEach((b) => b.addEventListener('click', () => select(b.dataset.dockTab, true)));
+    select(wanted() || tabs[0].dataset.dockTab, false);
+    /* one listener for the life of the tab; it finds whichever page's dock is current */
+    if (!window.__dockHash) {
+      window.__dockHash = true;
+      addEventListener('hashchange', () => {
+        const id = decodeURIComponent(location.hash.slice(1));
+        const el = id && document.getElementById(id);
+        const part = el?.closest('[data-panel]')?.dataset.panel;
+        const tab = part && document.querySelector(`[data-dock-tab="${part}"]`);
+        if (tab && tab.getAttribute('aria-pressed') !== 'true') { tab.click(); el.scrollIntoView(); }
+      });
+    }
+  };
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>

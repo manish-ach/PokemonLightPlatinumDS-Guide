@@ -30,14 +30,14 @@ const cave = thumb('SpecialLocations/DungeonGateDarduskCave.png');
   </div>
 
   <p class="small muted lead">{t('Feebas is not here: in this hack it evolves after two Wonder Meals at a Pokémon Center, then a level up.')}</p>
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap"><table class="table trades">
     <thead><tr><th scope="col">{t('From')}</th><th scope="col">{t('To')}</th><th scope="col">{t('Holding')}</th></tr></thead>
     <tbody>
       {TRADES.map((tr) => (
         <tr id={slug(tr.from)}>
           <td><Mon name={tr.from} nat={tr.fromNat} /></td>
           <td><Mon name={tr.to} nat={tr.toNat} /></td>
-          <td>{tr.item ? <span class="mon"><img src={SPRITE_ITEM(slug(tr.item))} alt="" width="28" height="28" loading="lazy" decoding="async" />{itemName(tr.item)}</span> : <span class="muted">—</span>}</td>
+          <td class:list={['trades__item', { 'is-none': !tr.item }]} data-l={t('Holding')}>{tr.item ? <span class="mon"><img src={SPRITE_ITEM(slug(tr.item))} alt="" width="28" height="28" loading="lazy" decoding="async" />{itemName(tr.item)}</span> : <span class="muted">—</span>}</td>
         </tr>
       ))}
     </tbody>
@@ -99,6 +99,40 @@ const cave = thumb('SpecialLocations/DungeonGateDarduskCave.png');
     .way__go { font-size: var(--text-sm); font-weight: 700; color: var(--on-accent); background: var(--accent); border-radius: var(--radius-md); padding: 8px 12px 6px; white-space: nowrap; }
     .steps { padding-left: 1.3em; font-size: var(--text-sm); display: grid; gap: var(--sp-1); }
     .dialog__text h2 { font-size: var(--text-lg); }
+
+    /* phones: three columns of chips do not fit a narrow screen, so the table
+       gives way to what a trade is: one Pokémon, an arrow, the other. Each is a
+       ruled line on the page; what it must hold sits under the pair, and only
+       where there is something to hold. Nothing here has a fixed width, so it
+       holds down to the narrowest phone. */
+    @media (max-width: 719px) {
+      .table-wrap { overflow: visible; border: 0; border-radius: 0; background: none; }
+      .trades, .trades tbody { display: block; }
+      .trades thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .trades tr {
+        display: grid; grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1fr); align-items: center; gap: 2px var(--sp-2);
+        padding-block: 6px; border-top: 1px solid var(--line);
+      }
+      .trades tbody tr:first-child { border-top: 2px solid var(--ink); }
+      .trades tbody tr:last-child { border-bottom: 1px solid var(--line); }
+      .trades td { display: block; min-width: 0; padding: 0; border: 0; }
+      .trades td:nth-child(1) { grid-column: 1; grid-row: 1; }
+      .trades td:nth-child(2) { grid-column: 3; grid-row: 1; }
+      /* the arrow between the two */
+      .trades tr::before {
+        content: ""; grid-column: 2; grid-row: 1; justify-self: center; width: 9px; height: 9px;
+        border: solid var(--line-c-hi); border-width: 2px 2px 0 0; transform: translateX(-2px) rotate(45deg);
+      }
+      .trades__item { grid-column: 1 / -1; grid-row: 2; display: flex !important; align-items: center; gap: var(--sp-2); padding-left: var(--sp-1) !important; font-size: var(--text-sm); color: var(--ink-2); }
+      .trades__item::before { content: attr(data-l); font-weight: 700; }
+      .trades__item.is-none { display: none !important; }
+      /* the chips drop their boxes; the sprite is the size you can recognise */
+      .trades :global(.mon) { display: flex; gap: var(--sp-1); min-width: 0; min-height: 40px; padding: 0; border: 0; background: none; font-size: var(--text-md); font-weight: 600; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+      .trades :global(.mon img) { flex: none; width: 44px; height: 44px; margin: -2px -2px -2px -4px; image-rendering: auto; }
+      .trades__item :global(.mon) { min-height: 28px; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+      .trades__item :global(.mon img) { width: 28px; height: 28px; margin: 0; image-rendering: pixelated; }
+    }
+    @media (max-width: 359px) { .trades :global(.mon) { font-size: var(--text-sm); } }
   </style>
 
   <script>
