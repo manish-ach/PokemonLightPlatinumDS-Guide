@@ -1,0 +1,14 @@
+---
+import { langPaths, t, placeName } from '../../lib/i18n.js';
+export function getStaticPaths() { return langPaths(); }
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Aurora from '../../components/Aurora.astro';
+import { AURORA, placePath } from '../../lib/data.js';
+---
+<Base title={t('Aurora dates')} current="aurora" description={t('The dates the Panotem aurora is up in Pokémon Light Platinum DS, the rules the game applies, and the two evolutions that need it.')}>
+  <PageHead title={t('Aurora dates')}>
+    <a class="btn btn--quiet btn--sm" href={placePath(AURORA.place)}>{placeName(AURORA.place)}</a>
+  </PageHead>
+  <Aurora heading={false} />
+</Base>

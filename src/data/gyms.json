@@ -914,6 +914,12 @@
      }
     ]
    }
+  ],
+  "unlockShort": "Opens after the credits",
+  "unlock": "Beat the <1>Groment City Gym</1> first. After the credits, return to the top of the restored <2>Dardusk Tower</2> and talk to Thomas there. Once you have spoken to him, the Gym is open.",
+  "unlockLinks": [
+   "gyms/groment-city/",
+   "places/shadow-tower/"
   ]
  }
 ]

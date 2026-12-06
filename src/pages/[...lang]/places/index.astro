@@ -3,7 +3,7 @@ import { langPaths, t, placeName } from '../../../lib/i18n.js';
 export function getStaticPaths() { return langPaths(); }
 import Base from '../../../layouts/Base.astro';
 import PageHead from '../../../components/PageHead.astro';
-import { TOWNS, ROUTES_P, OTHER_P, WILD_BY_PLACE, GYM_AT, PHENOM_BY_PLACE, OUTBREAK_BY_PLACE, hasContent, placePath, SPRITE, LISTED, ES_NAME } from '../../../lib/data.js';
+import { TOWNS, ROUTES_P, OTHER_P, WILD_BY_PLACE, GYM_AT, PHENOM_BY_PLACE, OUTBREAK_BY_PLACE, hasContent, placePath, SPRITE, LISTED, ES_NAME, EVENTS_AT, PLACE_GROUPS } from '../../../lib/data.js';
 
 /* the species a place's DexNav lists, once each, in table order */
 const strip = (name) => {
@@ -14,17 +14,46 @@ const strip = (name) => {
   return out;
 };
 /* what the filter box matches: the name in both languages, and everything that lives there */
-const q = (p) => [p.name, ES_NAME[p.name] || '', placeName(p.name), ...strip(p.name).map((m) => m.name), GYM_AT.get(p.name)?.leader || '',
+const q = (p) => [p.name, ES_NAME[p.name] || '', placeName(p.name), ...strip(p.name).map((m) => m.name), GYM_AT.get(p.name)?.leader || '', ...EVENTS_AT(p.name).map((e) => e.name),
   ...(PHENOM_BY_PLACE.get(p.name) || []).map((x) => x.name), ...(OUTBREAK_BY_PLACE.get(p.name) || []).map((x) => x.name)].join(' ').toLowerCase();
 const routeNo = (name) => name.match(/^Route (\d+)(.*)$/);
-/* the kind is only said when the name doesn't already say it */
-const saysKind = (p) => p.name.toLowerCase().includes(String(p.kind).toLowerCase());
 const facts = (p) => {
   const gym = GYM_AT.get(p.name), ph = PHENOM_BY_PLACE.get(p.name) || [], ob = OUTBREAK_BY_PLACE.get(p.name) || [];
-  return { gym, ph, ob, any: !!gym || ph.length > 0 || ob.length > 0 };
+  const ev = EVENTS_AT(p.name);
+  return { gym, ph, ob, ev, any: !!gym || ph.length > 0 || ob.length > 0 || ev.length > 0 };
 };
 const towns = TOWNS.filter(hasContent), routes = ROUTES_P.filter(hasContent), rest = OTHER_P.filter(hasContent);
 const MAX = 10;
+/* how you meet Pokémon at a place, counted once per kind of ground: a place
+   whose table reads "Underground — Surfing" and "Ground floor — Cave" has
+   Surfing and Cave */
+const terrain = (name) => {
+  const by = new Map(); const w = WILD_BY_PLACE.get(name); if (!w) return by;
+  for (const g of w.methods) {
+    const how = g.how.split(' — ').pop().replace(/\s*\(.*\)$/, '');
+    if (!by.has(how)) by.set(how, new Set());
+    for (const m of g.mons) by.get(how).add(m.name);
+  }
+  return new Map([...by].map(([how, set]) => [how, set.size]));
+};
+/* what is not a town or a route comes in two groups, each with a tab of its
+   own: what the game calls a dungeon, and the open country — woods, lakes,
+   islands, parks. A place with no wild list yet still has its row. */
+const groupOf = (id) => PLACE_GROUPS.find((g) => g.id === id)?.places || [];
+const caves = groupOf('caves'), woods = groupOf('woods');
+/* the kinds of ground a group has between its places, in a fixed reading order
+   (land, then water, then the special ones); these are its table's columns */
+const GROUND_ORDER = ['Grass', 'Sand', 'Cave', 'Indoors', 'Swamp', 'Surfing', 'Fishing', 'Honey tree', 'Phenomena', 'Static encounter'];
+const groundsOf = (places) => [...new Set(places.flatMap((p) => [...terrain(p.name).keys()]))]
+  .sort((x, y) => (GROUND_ORDER.indexOf(x) + 1 || 99) - (GROUND_ORDER.indexOf(y) + 1 || 99));
+/* the parts a place is split into: a dungeon's floors, an island group's islands */
+const partsOf = (name) => [...new Set((WILD_BY_PLACE.get(name)?.methods || []).filter((g) => g.how.includes(' — ')).map((g) => g.how.split(' — ')[0]))];
+const TABLES = [
+  { id: 'caves', label: 'Caves & dungeons', places: caves, grounds: groundsOf(caves) },
+  { id: 'woods', label: 'Woods, water & islands', places: woods, grounds: groundsOf(woods) },
+].filter((x) => x.places.length > 0);
+/* the same two as the summary and the tab bar name them */
+const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woods' }));
 ---
 <Base title={t('Places')} current="places" description={t('Every place in Zhery you can reach in v0.2.2, with the wild Pokémon the DexNav lists there.')}>
   <PageHead title={t('Places')}>
@@ -35,8 +64,52 @@ const MAX = 10;
     <p class="count"><output id="placecount">{LISTED.length}</output> {t('places')}</p>
   </PageHead>
 
-  {/* on a phone the three groups are tabs: one shows at a time, picked on the floating bar */}
+  {/* the groups are tabs: one shows at a time. On a wide screen the tabs
+     are a bar under the title that stays in view below the main nav; on a phone
+     they are the pill floating over the bottom of the screen. */}
+  <nav class="jump" aria-label={t('Groups of places')} data-jump>
+    <span class="jump__thumb" aria-hidden="true"></span>
+    <a href="#all" data-jump-to="all" aria-current="true"><span class="jump__short">{t('All')}</span><span class="jump__long">{t('All places')}</span><span class="jump__n num">{towns.length + routes.length + rest.length}</span></a>
+    <a href="#towns" data-jump-to="towns"><span class="jump__short">{t('Cities')}</span><span class="jump__long">{t('Cities & towns')}</span><span class="jump__n num">{towns.length}</span></a>
+    <a href="#routes" data-jump-to="routes"><span class="jump__short">{t('Routes')}</span><span class="jump__long">{t('Routes')}</span><span class="jump__n num">{routes.length}</span></a>
+    {REST.map((g) => <a href={`#${g.id}`} data-jump-to={g.id}><span class="jump__short">{t(g.short)}</span><span class="jump__long">{t(g.label)}</span><span class="jump__n num">{g.places.length}</span></a>)}
+  </nav>
+
   <div class="tabbed" data-tabbed>
+  {/* the summary: every place by name on one screen. Routes are just their
+     numbers; a city with a gym carries the gym's number. Each heading opens
+     that group's full list. */}
+  <section class="group" id="all">
+    <div class="ov">
+      <section>
+        <h2 class="rule"><a href="#towns" data-place-tab="towns">{t('Cities & towns')}</a> <span class="small muted num">{towns.length}</span></h2>
+        <ol class="ov__list">
+          {towns.map((p) => { const gym = GYM_AT.get(p.name); return (
+            <li><a href={placePath(p.name)}>{placeName(p.name)}{gym && <span class="shield" title={t(gym.badge)}>{gym.order}</span>}</a></li>
+          ); })}
+        </ol>
+      </section>
+      <section>
+        <h2 class="rule"><a href="#routes" data-place-tab="routes">{t('Routes')}</a> <span class="small muted num">{routes.length}</span></h2>
+        <ul class="ov__routes">
+          {routes.map((p) => { const r = routeNo(p.name); return (
+            <li><a href={placePath(p.name)} aria-label={placeName(p.name)}>{r ? <span class="shield shield--lg">{r[1]}</span> : placeName(p.name)}</a></li>
+          ); })}
+        </ul>
+      </section>
+      {/* the third column: the two smaller groups, one under the other */}
+      <div class="ov__stack">
+        {REST.map((g) => (
+          <section>
+            <h2 class="rule"><a href={`#${g.id}`} data-place-tab={g.id}>{t(g.label)}</a> <span class="small muted num">{g.places.length}</span></h2>
+            <ul class="ov__list ov__list--cols">
+              {g.places.map((p) => <li><a href={placePath(p.name)}>{placeName(p.name)}</a></li>)}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
   {/* cities and towns: a ledger. The gym, or what turns up there, sits in the middle column. */}
   <section class="group" id="towns" data-group>
     <h2>{t('Cities & towns')}</h2>
@@ -45,12 +118,17 @@ const MAX = 10;
         <li data-q={q(p)}>
           <a class="ledger__row" href={placePath(p.name)}>
             <span class="ledger__name">{placeName(p.name)}</span>
-            <span class="ledger__meta">
-              {f.gym && <><span class="shield">{f.gym.order}</span> <b>{t(f.gym.badge)}</b> · {f.gym.leader}</>}
-              {f.gym && (f.ph.length > 0 || f.ob.length > 0) && ' · '}
-              {f.ph.length > 0 && <>{f.ph.map((x) => x.name).join(', ')} — {t('phenomena')}</>}
-              {f.ph.length > 0 && f.ob.length > 0 && ' · '}
-              {f.ob.length > 0 && <>{f.ob.map((x) => x.name).join(', ')} — {t('outbreak')}</>}
+            <span class="ledger__meta meta--stack">
+              {(f.gym || f.ph.length > 0 || f.ob.length > 0) && (
+                <span>
+                  {f.gym && <><span class="shield">{f.gym.order}</span> <b>{t(f.gym.badge)}</b> · {f.gym.leader}</>}
+                  {f.gym && (f.ph.length > 0 || f.ob.length > 0) && ' · '}
+                  {f.ph.length > 0 && <>{f.ph.map((x) => x.name).join(', ')} — {t('phenomena')}</>}
+                  {f.ph.length > 0 && f.ob.length > 0 && ' · '}
+                  {f.ob.length > 0 && <>{f.ob.map((x) => x.name).join(', ')} — {t('outbreak')}</>}
+                </span>
+              )}
+              {f.ev.length > 0 && <span class="events"><span class="events__k">{t('Events')}</span>{f.ev.map((e, i) => <>{i > 0 && ' · '}{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</>)}</span>}
             </span>
             <span class="ledger__end">
               {mons.length > 0
@@ -77,6 +155,7 @@ const MAX = 10;
                 {r && r[2] && <b>{r[2].trim()}</b>}
                 {f.ph.length > 0 && <span>{f.ph.map((x) => x.name).join(', ')} — {t('phenomena')}</span>}
                 {f.ob.length > 0 && <span>{f.ob.map((x) => x.name).join(', ')} — {t('outbreak')}</span>}
+                {f.ev.length > 0 && <span class="events"><span class="events__k">{t('Events')}</span>{f.ev.map((e, i) => <>{i > 0 && ' · '}{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</>)}</span>}
                 {!f.any && mons.length === 0 && <span>{t('No wild list yet')}</span>}
               </span>
               {mons.length > 0 && <span class="strip">{mons.slice(0, 14).map((m) => <img src={SPRITE(m.nat)} alt="" width="32" height="32" loading="lazy" decoding="async" />)}{mons.length > 14 && <span class="strip__more">+{mons.length - 14}</span>}</span>}
@@ -87,56 +166,123 @@ const MAX = 10;
     </ol>
   </section>
 
-  {/* everything else, two to a row: a name, what kind of place, who lives there */}
-  <section class="group" id="wilds" data-group>
-    <h2>{t('Caves, water & the rest')}</h2>
-    <ul class="ledger ledger--pair">
-      {rest.map((p) => { const f = facts(p); const mons = strip(p.name); return (
-        <li data-q={q(p)}>
-          <a class="ledger__row" href={placePath(p.name)}>
-            <span class="ledger__name">{placeName(p.name)}{!saysKind(p) && <span class="ledger__sub">{t(p.kind)}</span>}</span>
-            <span class="ledger__meta">
-              {f.ph.length > 0 && <>{f.ph.map((x) => x.name).join(', ')} — {t('phenomena')}</>}
-              {f.ph.length > 0 && f.ob.length > 0 && ' · '}
-              {f.ob.length > 0 && <>{f.ob.map((x) => x.name).join(', ')} — {t('outbreak')}</>}
-              {mons.length > 0
-                ? <span class="strip">{mons.slice(0, 8).map((m) => <img src={SPRITE(m.nat)} alt="" width="32" height="32" loading="lazy" decoding="async" />)}{mons.length > 8 && <span class="strip__more">+{mons.length - 8}</span>}</span>
-                : !f.any && <span>{t('No wild list yet')}</span>}
-            </span>
-          </a>
-        </li>
-      ); })}
-    </ul>
-  </section>
+  {/* caves and the open country, each as a timetable of its own: a row per
+     place, a column per kind of ground that group has, and in each cell how
+     many species that ground holds there. The figures line up, so a place's
+     make-up is read across and a kind of ground is read down. */}
+  {TABLES.map((tb) => (
+    <section class="group" id={tb.id} data-group>
+      <h2>{t(tb.label)}</h2>
+      <table class="grounds">
+        <thead>
+          <tr>
+            <th scope="col" class="gr__place">{t('Place')}</th>
+            {tb.grounds.map((g) => <th scope="col" class="gr__col">{t(g)}</th>)}
+            <th scope="col" class="gr__col gr__sum">Pokémon</th>
+            <th scope="col" class="gr__what">{t('Events')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tb.places.map((p) => { const f = facts(p); const mons = strip(p.name); const ways = terrain(p.name); const parts = partsOf(p.name); return (
+            <tr data-q={q(p)}>
+              <th scope="row" class="gr__place">
+                <a href={placePath(p.name)}>{placeName(p.name)}</a>
+                {parts.length > 0 && <span class="gr__parts">{parts.map((x) => t(x)).join(' · ')}</span>}
+              </th>
+              {tb.grounds.map((k) => <td class:list={['gr__cell', { 'is-on': ways.has(k) }]} data-l={t(k)}>{ways.has(k) ? <b class="num">{ways.get(k)}</b> : null}</td>)}
+              <td class:list={['gr__cell gr__sum', { 'is-on': mons.length > 0 }]} data-l="Pokémon">{mons.length > 0 ? <b class="num">{mons.length}</b> : null}</td>
+              <td class="gr__what">
+                {f.ob.length > 0 && <span>{f.ob.map((x) => x.name).join(', ')} — {t('outbreak')}</span>}
+                {f.ev.map((e) => <span>{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</span>)}
+                {mons.length === 0 && !f.any && <span class="gr__none">{t('No wild list yet')}</span>}
+              </td>
+            </tr>
+          ); })}
+        </tbody>
+      </table>
+    </section>
+  ))}
+
   </div>
   <p class="empty" id="placeempty" hidden>{t('No place matches.')}</p>
 
-  {/* the floating bar: phones only. Each label shows its own group and nothing else. */}
-  <nav class="jump" aria-label={t('Groups of places')} data-jump>
-    <span class="jump__thumb" aria-hidden="true"></span>
-    <a href="#towns" data-jump-to="towns" aria-current="true">{t('Cities')}</a>
-    <a href="#routes" data-jump-to="routes">{t('Routes')}</a>
-    <a href="#wilds" data-jump-to="wilds">{t('Others')}</a>
-  </nav>
   <div class="jump-space" aria-hidden="true"></div>
 
   <style>
     .group:first-of-type { margin-top: var(--sp-2); }
-    /* tabs on a phone: only the picked group is on the page. Without the
-       script nothing is picked and all three show, one after another. */
-    @media (max-width: 719px) {
-      .tabbed[data-tab] .group { display: none; margin-top: var(--sp-2); }
-      .tabbed[data-tab="towns"] #towns, .tabbed[data-tab="routes"] #routes, .tabbed[data-tab="wilds"] #wilds { display: block; }
+    /* tabs: only the picked group is on the page. Without the script nothing
+       is picked and all three show, one after another. */
+    .tabbed[data-tab] .group { display: none; margin-top: 0; }
+    .tabbed[data-tab="all"] #all, .tabbed[data-tab="towns"] #towns, .tabbed[data-tab="routes"] #routes,
+    .tabbed[data-tab="caves"] #caves, .tabbed[data-tab="woods"] #woods { display: block; }
+
+    /* the summary: three columns of names, short enough to take in at once */
+    .ov { display: grid; gap: var(--sp-6) var(--sp-8); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
+    .ov h2 { margin-bottom: var(--sp-2); }
+    .ov h2 a { color: var(--ink); text-decoration-color: var(--line-strong); }
+    .ov h2 a:hover { text-decoration-color: currentColor; }
+    .ov__list { list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .ov__list li + li { border-top: 1px solid var(--line); }
+    .ov__list a { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 40px; padding: 2px var(--sp-3) 0; color: var(--ink); font-weight: 600; text-decoration: none; transition: background var(--t-fast) var(--ease); }
+    .ov__list a:hover { background: var(--surface-2); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+    .ov__list a:focus-visible, .ov__routes a:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 5px var(--accent); border-radius: 0; }
+    .ov__stack { display: grid; gap: var(--sp-5); min-width: 0; }
+    /* the small groups run in two columns so the stack is no taller than the others */
+    .ov__list--cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .ov__list--cols li { border-top: 0 !important; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+    .ov__routes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .ov__routes li { box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+    .ov__routes a { display: grid; place-items: center; min-height: 3.25rem; color: var(--ink); font-weight: 600; text-decoration: none; transition: background var(--t-fast) var(--ease); }
+    .ov__routes a:hover { background: var(--surface-2); }
+    .ov__routes a:hover .shield { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    @media (pointer: coarse) { .ov__list a { min-height: 44px; } }
+
+    /* wide screens: a bar of tabs under the title. It sticks below the main
+       nav, so the groups stay one click away however far the list is scrolled.
+       The tab names the group, so the group's own heading is kept for screen
+       readers only. */
+    @media (min-width: 720px) {
+      .jump {
+        position: sticky; top: var(--bar-h); z-index: calc(var(--z-sticky) - 1);
+        display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-bottom: var(--sp-4); padding-block: var(--sp-2);
+        background: var(--bg); border-bottom: 2px solid var(--ink);
+      }
+      .jump[hidden] { display: none; }
+      .jump a {
+        display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 40px; padding: 2px var(--sp-4) 0;
+        border-radius: var(--radius-sm); color: var(--ink-2); font-weight: 700; text-decoration: none;
+        transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+      }
+      .jump a[hidden] { display: none; }
+      .jump a:hover { background: var(--surface-2); color: var(--ink); }
+      .jump a[aria-current="true"] { background: var(--accent); color: var(--on-accent); }
+      .jump__n { font-size: var(--text-sm); font-weight: 500; opacity: 0.75; }
+      .jump__short, .jump__thumb { display: none; }
     }
+    /* The bar is for screens too narrow for the wide nav, whose Places menu
+       does the same job. Where the wide nav shows (1280px up in English, 1400px
+       in Spanish) the bar goes and the group's own heading comes back. */
+    @media (min-width: 720px) and (max-width: 1279px) {
+      .tabbed[data-tab] .group > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: 0; }
+    }
+    @media (min-width: 1280px) and (max-width: 1399px) {
+      :global(html[lang="es"]) .tabbed[data-tab] .group > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: 0; }
+      :global(html:not([lang="es"])) .jump { display: none; }
+    }
+    @media (min-width: 1400px) { .jump { display: none; } }
 
     /* the floating bar: phones only. A pill of the sign's navy that the page
        scrolls beneath, with a yellow thumb that slides to the group on show. */
-    .jump, .jump-space { display: none; }
+    .jump-space { display: none; }
     @media (max-width: 719px) {
+      .jump__long, .jump__n { display: none; }
+      .tabbed[data-tab] .group { margin-top: var(--sp-2); }
       .jump {
         position: fixed; z-index: var(--z-sticky); left: 50%; bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
         transform: translateX(-50%);
         display: flex; padding: 4px; border-radius: 999px;
+        /* five labels: if they ever outgrow the screen the pill scrolls sideways */
+        max-width: calc(100vw - var(--sp-3)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
         background: color-mix(in oklch, var(--sign) 80%, transparent);
         -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
         border: 1px solid color-mix(in oklch, var(--on-sign) 24%, transparent);
@@ -147,7 +293,7 @@ const MAX = 10;
       .jump.is-away { opacity: 0; translate: 0 12px; pointer-events: none; }
       .jump a {
         position: relative; display: inline-flex; align-items: center; justify-content: center;
-        min-height: 44px; padding: 2px var(--sp-4) 0; border-radius: 999px;
+        flex: none; min-height: 44px; padding: 2px clamp(var(--sp-2), 2.6vw, var(--sp-4)) 0; border-radius: 999px;
         color: var(--on-sign-2); font-size: var(--text-sm); font-weight: 700; text-decoration: none; white-space: nowrap;
         transition: color var(--t) var(--ease);
       }
@@ -158,23 +304,79 @@ const MAX = 10;
       .jump__thumb {
         position: absolute; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); border-radius: 999px; background: var(--accent);
         transform: translateX(var(--x, 4px));
-        transition: transform var(--t) var(--ease), width var(--t) var(--ease);
       }
+      /* the thumb only glides once it has been placed, so it never grows in from nothing on load */
+      .jump.is-ready .jump__thumb { transition: transform var(--t) var(--ease), width var(--t) var(--ease); }
       /* room at the end of the page so the bar never covers the last row */
       .jump-space { display: block; height: 64px; }
     }
     .ledger__meta .shield { margin-right: 2px; vertical-align: 1px; }
+    .meta--stack { display: grid; gap: 3px; }
+    /* what happens here: the errands, gifts and story threads that start in this place */
+    .events { color: var(--ink); }
+    .events__k { margin-right: var(--sp-2); font-weight: 700; color: var(--ink-2); }
+    .events__pill { --pill: var(--warn); --pill-soft: var(--warn-soft); vertical-align: 1px; }
     /* a route row: what is special about it on the left, who lives there on the right */
     .route { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: center; column-gap: var(--sp-4); min-height: 26px; }
     .route__what { display: grid; gap: 2px; font-size: var(--text-sm); color: var(--ink-2); }
     .route__what b { color: var(--ink); font-size: var(--text-md); }
     @media (max-width: 719px) { .route { grid-template-columns: minmax(0, 1fr); } }
-    /* the last group pairs up on a wide screen: name and sprites stack inside each half */
-    .ledger--pair .ledger__row { grid-template-columns: minmax(0, 1fr); align-content: center; }
-    .ledger--pair .ledger__meta { display: grid; gap: var(--sp-1); }
-    @media (min-width: 720px) {
-      .ledger--pair { display: grid; grid-template-columns: 1fr 1fr; }
-      .ledger--pair > li { box-shadow: 1px 0 0 var(--line); }
+    /* caves, and woods and water: a table each, places down the side and kinds of ground across the top */
+    .grounds { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .grounds th, .grounds td { padding: 0 var(--sp-1); border-top: 1px solid var(--line); text-align: left; vertical-align: middle; font-weight: 400; }
+    .grounds thead th { border-top: 0; border-bottom: 2px solid var(--ink); padding-block: var(--sp-2); vertical-align: bottom; font-size: var(--text-xs); font-weight: 700; line-height: 1.2; color: var(--ink-2); }
+    .grounds .gr__place { padding-left: var(--sp-4); white-space: nowrap; width: 1%; }
+    .grounds .gr__col { width: 3.5rem; text-align: center; }
+    .grounds .gr__what { padding-right: var(--sp-4); }
+    /* the filter hides rows and whole groups; this has to beat the block layout below */
+    .grounds tbody[hidden], .grounds tr[hidden] { display: none !important; }
+    .grounds tbody tr { position: relative; height: 2.75rem; transition: background var(--t-fast) var(--ease); }
+    .grounds tbody tr:hover { background: var(--surface-2); }
+    /* the name is the link, and it covers its whole row */
+    .gr__place a { font-weight: 800; color: var(--ink); text-decoration: none; }
+    .gr__place a::after { content: ""; position: absolute; inset: 0; }
+    /* its floors or islands, under the name */
+    .gr__parts { display: block; margin-top: 1px; font-size: var(--text-xs); font-weight: 500; color: var(--ink-3); }
+    .grounds tbody tr:has(.gr__parts) .gr__place { padding-block: var(--sp-2); }
+    .grounds tr:hover .gr__place a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+    .gr__place a:focus-visible { outline: none; }
+    .grounds tr:has(a:focus-visible) { box-shadow: inset 0 0 0 3px var(--accent); }
+    /* a figure where the ground is there, a faint mark where it is not */
+    .gr__cell { text-align: center !important; }
+    .gr__cell::after { content: "·"; color: var(--line-strong); }
+    .gr__cell.is-on::after { content: none; }
+    .gr__cell b { display: inline-grid; place-items: center; min-width: 2rem; height: 1.625rem; padding: 2px 4px 0; border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+    .grounds tr:hover .gr__cell b { background: var(--surface); }
+    /* the total stands apart: ruled off, and carried by a shield */
+    .grounds .gr__sum { border-left: 1px solid var(--line); }
+    .gr__sum b { background: var(--shield); color: var(--on-shield); font-weight: 700; }
+    .grounds tr:hover .gr__sum b { background: var(--shield); }
+    .gr__what { font-size: var(--text-sm); color: var(--ink-2); line-height: 1.3; }
+    .gr__what span + span::before { content: " · "; color: var(--ink-3); }
+    .gr__what .pill::before { content: none; }
+    .gr__none { color: var(--ink-3); }
+
+    /* narrower than the table: each place becomes a short block — its name and
+       total on one line, then only the kinds of ground it has, each with its name */
+    @media (max-width: 959px) {
+      .grounds, .grounds tbody, .grounds tr, .grounds th, .grounds td { display: block; }
+      .grounds thead { display: none; }
+      .grounds th, .grounds td { padding: 0; border: 0; }
+      .grounds tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); height: auto; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+      .grounds tbody tr:first-child { border-top: 0; }
+      .grounds .gr__place { flex: 1 1 100%; width: auto; padding: 0; font-size: var(--text-md); white-space: normal; }
+      .grounds tbody tr:has(.gr__parts) .gr__place { padding-block: 0; }
+      .gr__parts { padding-right: 3rem; font-size: var(--text-sm); }
+      .grounds .gr__col { width: auto; }
+      .gr__cell { display: none !important; }
+      .gr__cell.is-on { display: inline-flex !important; align-items: center; gap: var(--sp-1); font-size: var(--text-sm); color: var(--ink-2); }
+      .gr__cell.is-on::before { content: attr(data-l); }
+      .gr__cell b { min-width: 1.5rem; height: 1.375rem; font-size: var(--text-xs); }
+      /* the total moves up beside the name */
+      .grounds .gr__sum { border: 0; position: absolute; right: var(--sp-4); top: var(--sp-3); }
+      .grounds .gr__sum.is-on::before { content: none; }
+      .gr__what { flex: 1 1 100%; padding: 0; }
+      .gr__what:empty { display: none; }
     }
   </style>
 
@@ -193,6 +395,7 @@ const MAX = 10;
         for (const g of groups) g.hidden = !!q && !g.querySelector('[data-q]:not([hidden])');
         if (out) out.textContent = String(n);
         if (empty) empty.hidden = n > 0;
+        const all = document.getElementById('all'); if (all) all.hidden = !!q;
         syncJump();
       });
 
@@ -212,6 +415,8 @@ const MAX = 10;
         tabbed.dataset.tab = a.dataset.jumpTo;
         links.forEach((o) => o.setAttribute('aria-current', String(o === a)));
         thumb();
+        /* on a phone the pill may be scrolled; keep the picked label in it */
+        if (jump && jump.scrollWidth > jump.clientWidth) jump.scrollLeft = a.offsetLeft - (jump.clientWidth - a.offsetWidth) / 2;
         /* the tab is remembered for this visit, so coming back from a place returns to the same one */
         if (remember) { try { sessionStorage.setItem('places-tab', a.dataset.jumpTo); } catch (e) {} }
         if (top) scrollTo({ top: 0, behavior: 'auto' });
@@ -242,12 +447,26 @@ const MAX = 10;
       }
       /* one scroll listener for the life of the tab; it calls whichever page's bar is current */
       window.__jumpSpyNow = away;
+      /* the Places menu in the wide nav picks a group here without leaving the page */
+      window.__placesTab = (id) => { const a = links.find((x) => x.dataset.jumpTo === id); if (a) select(a, { top: true }); return !!a; };
+      if (!window.__placesTabWired) {
+        window.__placesTabWired = true;
+        document.addEventListener('click', (e) => {
+          const a = e.target.closest?.('[data-place-tab]');
+          if (!a || !document.querySelector('[data-tabbed]')) return;
+          if (window.__placesTab?.(a.dataset.placeTab)) { e.preventDefault(); a.blur(); }
+        }, { capture: true });
+      }
       /* a link to #routes picks that tab; otherwise the one last used in this visit */
       let last = ''; try { last = sessionStorage.getItem('places-tab') || ''; } catch (e) {}
-      const want = location.hash ? location.hash.slice(1) : last;
+      /* #wilds was one tab before it became two */
+      const was = { wilds: 'caves' };
+      const asked = location.hash ? location.hash.slice(1) : last;
+      const want = was[asked] || asked;
       select(links.find((a) => a.dataset.jumpTo === want) || links[0], { remember: false });
       away();
       document.fonts?.ready.then(thumb);
+      requestAnimationFrame(() => requestAnimationFrame(() => jump?.classList.add('is-ready')));
     };
     init();
     document.addEventListener('astro:page-load', init);

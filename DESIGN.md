@@ -146,9 +146,10 @@ Three ideas carry the whole system:
   navy panel colour in both themes. It frames every page the same way.
 - **You are here.** Signal yellow marks the current nav item, pressed chips, the
   selected tab, the primary action and focus. Nothing else is yellow.
-- **Lines.** The nine sections sit on four lines — World (Places, Gyms),
-  Pokémon (Dex, Trades, Mystery Gift), Bag (Items, Medals), Story (Quests,
-  Sun Palace). A line's colour appears only in chrome: the stripe under the top
+- **Lines.** The sections sit on four lines — World (Places, Gyms), Pokémon
+  (Dex and its five lists: Headbutt trees, Honey trees, Safari Zone, Mass
+  outbreaks, Not in the dex; then Trades, Mystery Gift), Bag (Items, Medals), Others (Quests, Sun
+  Palace, Aurora dates). A line's colour appears only in chrome: the stripe under the top
   bar, the square beside a back link, the band on a menu group or home-board
   panel, stat bars. The list lives in `src/lib/nav.js`; the layout sets
   `data-line` on `<body>`, which sets `--line-c`.
@@ -193,12 +194,14 @@ confined to chrome. All values are OKLCH. Neutrals lean 250–258, the sign's hu
 ### Neutral
 - Light: `--bg` is a faintly cool off-white and `--surface` is pure white, so
   panels stand on the page. `--surface-2` is the inset and hover step.
-- Dark is night signage, not a grey inversion. `--bg` is a navy that is plainly
-  blue, panels lift off it, and the bar is the deepest tone so it still frames
-  the page. Two things do not dim, because they are how you find your way:
-  number shields turn white with navy figures (`--shield`, `--on-shield`), like a
-  reflective sign, and type plates keep their daylight colours with dark text
-  (`--plate-ink`).
+- Dark is signage at dusk: quiet, not dramatic. `--bg` is a slate with only a
+  breath of blue (chroma about 0.015), panels sit one step lighter, and the bar
+  one step darker so it still frames the page. Nothing glares: ink is off-white
+  (`--ink` 0.93, never pure white), and the yellow, the line fills, the number
+  shields (`--shield`, a pale grey with dark figures) and the type plates
+  (`--plate-l` 0.84, dark `--plate-ink`) are each turned down a notch. Avoid a
+  saturated navy page under pure white text; that pairing is what the theme
+  was changed away from.
 - Ink has three steps; `--ink-3` is the floor for any text (5.1:1 or better).
 
 ### Named Rules
@@ -269,10 +272,51 @@ A list is never a grid of identical cards. Its shape comes from what is in it:
   bag's pockets, quests. The whole row is the link or the button.
 - **Track** (`.track`, `.track__stop`) — things that come in an order: stops down
   a line in the page's line colour. A numbered stop carries a shield
-  (`.track__no`); a dated one a square (`.track__dot`). Routes, gyms, Wonder Cards.
+  (`.track__no`); a dated one a square (`.track__dot`). Routes, gyms.
+- **Grounds table** (`.grounds`, the Caves & dungeons tab and the Woods, water
+  & islands tab of Places) — places that are not on the road, as a timetable:
+  a row per place, a column per kind of ground that group has (Cave, Indoors…
+  for one; Grass, Swamp, Honey tree… for the other), and in each cell how many
+  species that ground holds there; a faint dot where it has none. A place split
+  into parts (floors, islands, Safari areas) names them under its own name. The
+  total sits in a shield, events in the last column. Below 960px each row
+  becomes a short block that lists only the grounds it has. The two tabs are
+  separate sections on purpose: either can take a shape of its own later.
+
+Do not design a list as a grid table: a sheet ruled into boxes, several
+across, with tiles in each box. Pick the shape the content has (a line, a
+ledger, tickets) instead.
 - **Cells** (`.cells`, `.cell`) — things known by their picture: one sheet ruled
   into squares by hairlines, no gaps and no per-item border. The dex, items,
-  medals, what is lying around a place. Set `--cell` for the minimum width.
+  what is lying around a place. Set `--cell` for the minimum width.
+
+The pages cut from the dex each take the shape of their own question, built
+from one unit, the tile (`MonTile.astro`: a sprite with its name under or
+beside it):
+
+- **Service diagram** (`.svc`, Headbutt trees) — places across the top as
+  stations, a Pokémon to a row, a line in the page's colour running between
+  the stations where it is found and a ring at each.
+- **Trail** (`.trail`, Honey trees) — no boxes: one line down the page in the
+  line's colour, a ring for each tree in the order the journey reaches them.
+  The place and its level gauge (a ruled strip from nought to the top level,
+  the tree's stretch filled in) sit on one side of the line, the tiles of who
+  comes to it on the other. On a phone the line moves to the left edge.
+- **Area panels** (`.zone`, Safari Zone) — one panel per area under a band in
+  the line colour, one row per kind of ground, tiles in the row.
+- **Tickets** (`.ticket`, Mass outbreaks) — who on the body, where on a stub
+  torn off along a dashed line; the stub is the link to the place.
+- **Family lines** (`.fam`, Not in the dex) — a family to a ledger row, its
+  stages left to right joined by a length of line with what the step takes
+  written over it, and how the first is got beside it.
+- **Wonder Cards** (`.wc`, Mystery Gift) — each gift drawn as the card it
+  arrives on: lilac-to-blue for dated cards, gold for the two that are always
+  there, a pink plate with the card's art, a title bar, the card's text, the
+  date. Like type plates, the cards keep their colours in both themes. What
+  the guide adds (what you get, what to know) sits under the card.
+- **Cost bands** (`.band`, Medals) — one band per energy cost, cheapest first;
+  a rail holds the cost as a figure and as pips, and the rows say what each
+  medal does and where it comes from.
 
 ### Cards / Containers
 `.card` is a white panel with a 1px border and 8px corners. It is kept for the
@@ -288,17 +332,33 @@ search. Results list under it in `.results`.
 
 ### Navigation
 The top bar is navy with a 4px stripe in the current line's colour (yellow on
-the home page). From 1280px the nine sections sit inline, grouped by line, each
-group led by a square in its colour; the current one is a yellow block. Below
-that, a menu button opens a sheet (`popover`) with the four lines as banded
-groups of 48px rows. A back link above a title carries the line's square.
+the home page). From 1280px (1400px in Spanish, whose labels run longer) the
+sections sit inline, grouped by line, each group led by a square in its colour;
+the current one is a yellow block. Below that, a menu button opens a sheet
+(`popover`) with the four lines as banded groups of 48px rows, every page
+listed. A back link above a title carries the line's square.
 
-On a phone, a page made of a few long groups may turn them into tabs on a
-floating bar (`.jump`, on Places): a navy pill fixed over the bottom of the
-screen with one label per group. Only the picked group is on the page; a yellow
-thumb marks it. It is the one place a full pill and a backdrop blur are used,
-because the page scrolls beneath it; it steps aside when the footer arrives. From
-720px up the bar is absent and the groups show one after another.
+An entry with pages under it is a trigger, not a link (`.nav__trigger`, with a
+triangle): its menu (`.nav__sub`) opens while the pointer is over the item or
+the menu, or on keyboard focus; a click does not pin it open. The overview is first
+(`.nav__all`), a rule (`.nav__sep`), then the parts. A part with pages under
+it carries a chevron and flies a second menu out beside the first
+(`.has-fly`, `.nav__fly`): Places > Caves & dungeons > the caves; the row
+itself still opens the part. Places, Gyms and Items
+open their own parts. Two menus gather sections that would not fit the bar by
+themselves: **Pokémon** (Dex, then the five lists cut from it) and **Others**
+(Quests, Sun Palace, Aurora dates). Sections say which menu they belong to in
+`src/lib/nav.js` (`menu`, `lead`, `minor`); `navEntries()` groups them. The
+trigger is yellow when any page under it is current, and so is that page's row.
+On the home board the five lists are slim rows with a count and no blurb.
+
+A page made of a few long groups may turn them into tabs (`.jump`, on Places):
+only the picked group is on the page. From 720px up the tabs are a bar under the
+title that sticks below the main nav, the current one a yellow block, each with
+its count. On a phone they are a navy pill fixed over the bottom of the screen,
+with a yellow thumb on the current one; it is the one place a full pill and a
+backdrop blur are used, because the page scrolls beneath it, and it steps aside
+when the footer arrives.
 
 The language switch (`.lang`) sits in the bar at every width: EN and ES in mono,
 the current one a yellow block. Under 480px the theme switch moves into the menu

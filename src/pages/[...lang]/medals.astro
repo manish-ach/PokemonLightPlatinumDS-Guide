@@ -5,6 +5,10 @@ import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import { MEDALS, MEDAL_SHOTS, MEDAL_BUY_SHOTS, medalIcon, href, slug, pic, dim, optSources, placeText } from '../../lib/data.js';
 const icon = (m) => { const f = medalIcon(m); return f ? href(`pictures/MedalIcons/${f}`) : null; };
+/* the medals by what they cost to equip, cheapest first; game order inside a band */
+const COSTS = [...new Set(MEDALS.map((m) => m.cost))].sort((a, b) => (a == null ? 99 : a) - (b == null ? 99 : b));
+const BANDS = COSTS.map((cost) => ({ cost, medals: MEDALS.filter((m) => m.cost === cost) }));
+const MAXCOST = Math.max(...MEDALS.map((m) => m.cost || 0));
 const total = MEDALS.reduce((a, m) => a + (m.cost || 0), 0);
 const shotOf = (pair) => pair ? { src: pic(pair[0]), w: dim(pair[0])[0], h: dim(pair[0])[1], place: placeText(pair[1]), srcset: optSources(pair[0]).join(', ') } : null;
 const detail = Object.fromEntries(MEDALS.map((m) => [slug(m.name), {
@@ -18,16 +22,33 @@ const detail = Object.fromEntries(MEDALS.map((m) => [slug(m.name), {
     <p class="count"><output>{MEDALS.length}</output> {t('medals')}</p>
   </PageHead>
 
-  {/* roomy cells: the icon, the name, what it does and what it costs, so most
-     questions are answered without opening anything */}
-  <div class="cells medals" id="medalgrid">
-    {MEDALS.map((m) => (
-      <button type="button" class="cell medal" id={slug(m.name)} data-medal={slug(m.name)}>
-        <span class="medal__slot">{icon(m) ? <img src={icon(m)} alt="" width="72" height="72" loading="lazy" decoding="async" /> : <i aria-hidden="true"></i>}</span>
-        <span class="medal__name">{m.name}</span>
-        <span class="medal__does">{t(m.desc)}</span>
-        <span class="medal__cost num">{m.cost == null ? t('cost unknown') : m.cost ? t('{n} energy', { n: m.cost }) : t('Free')}</span>
-      </button>
+  {/* a fare table: one band per energy cost, cheapest first, so the question
+     "what can I equip with what I have" is answered by where a medal sits.
+     Each row says what the medal does and where it comes from. */}
+  <div class="bands" id="medalgrid">
+    {BANDS.map((b) => (
+      <section class="band">
+        <header class="band__rail">
+          <p class="band__cost num">{b.cost == null ? '?' : b.cost}</p>
+          <p class="band__unit">{b.cost == null ? t('cost unknown') : b.cost ? t('energy') : t('Free')}</p>
+          {b.cost ? <p class="band__pips" aria-hidden="true">{Array.from({ length: MAXCOST }, (_, i) => <i class:list={[{ on: i < b.cost }]}></i>)}</p> : null}
+          {b.medals.length > 1 && <p class="band__n"><span class="num">{b.medals.length}</span> {t('medals')}</p>}
+        </header>
+        <ul class="band__rows">
+          {b.medals.map((m) => (
+            <li>
+              <button type="button" class="medal" id={slug(m.name)} data-medal={slug(m.name)}>
+                <span class="medal__slot">{icon(m) ? <img src={icon(m)} alt="" width="48" height="48" loading="lazy" decoding="async" /> : <i aria-hidden="true"></i>}</span>
+                <span class="medal__text">
+                  <span class="medal__name">{m.name}</span>
+                  <span class="medal__does">{t(m.desc)}</span>
+                  {m.source && m.source !== '—' && <span class="medal__from">{t(m.source)}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     ))}
   </div>
 
@@ -38,17 +59,37 @@ const detail = Object.fromEntries(MEDALS.map((m) => [slug(m.name), {
   <script type="application/json" id="medaldata" set:html={JSON.stringify(detail)} />
 
   <style>
-    .medals { --cell: 208px; }
-    .medal { padding: var(--sp-6) var(--sp-4) var(--sp-4); gap: var(--sp-2); }
-    .medal__slot { width: 72px; height: 72px; }
-    .medal__slot img { width: 72px; height: 72px; object-fit: contain; image-rendering: auto; }
-    .medal__name { font-size: var(--text-md); }
-    .medal__does { font-size: var(--text-sm); line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
-    /* the cost sits on the bottom edge of every cell, however long the text above it */
-    .medal__cost { font-family: var(--mono); margin-top: auto; padding-top: var(--sp-1); }
-    @media (max-width: 479px) {
-      .medal { padding: var(--sp-4) var(--sp-2) var(--sp-3); }
-      .medal__slot, .medal__slot img { width: 56px; height: 56px; }
+    .bands { display: grid; gap: var(--sp-3); }
+    .band { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    /* the rail: what every medal in the band costs, as a figure and as pips */
+    .band__rail { display: grid; align-content: start; justify-items: start; gap: 2px; padding: var(--sp-4); background: var(--surface-2); border-right: 1px solid var(--line); border-top: 4px solid var(--line-c); }
+    .band__cost { font-size: var(--text-3xl); font-weight: 700; line-height: 1; color: var(--ink); }
+    .band__unit { font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+    .band__pips { display: flex; gap: 3px; margin-top: var(--sp-2); }
+    .band__pips i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--line-strong); }
+    .band__pips i.on { background: var(--line-c-hi); border-color: var(--line-c-hi); }
+    .band__n { margin-top: var(--sp-2); font-size: var(--text-xs); color: var(--ink-3); }
+    .band__rows { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); }
+    .band__rows > li { box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); display: grid; }
+    .medal { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--sp-3); align-items: start; width: 100%; min-height: 72px; padding: var(--sp-3) var(--sp-4); border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-fast) var(--ease); }
+    .medal:hover { background: var(--surface-2); }
+    .medal:hover .medal__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+    .medal:focus-visible { border-radius: 0; outline-offset: -2px; box-shadow: inset 0 0 0 5px var(--accent); }
+    .medal__slot { width: 48px; height: 48px; }
+    .medal__slot img { width: 48px; height: 48px; object-fit: contain; image-rendering: auto; }
+    .medal__text { display: grid; gap: 2px; min-width: 0; }
+    .medal__name { font-weight: 700; }
+    .medal__does { font-size: var(--text-sm); line-height: 1.35; color: var(--ink-2); }
+    .medal__from { margin-top: 2px; font-size: var(--text-xs); line-height: 1.35; color: var(--ink-3); }
+    @media (max-width: 699px) {
+      .band { grid-template-columns: minmax(0, 1fr); }
+      /* on a phone the rail lies down across the top of its band */
+      .band__rail { grid-template-columns: auto auto 1fr auto; align-items: baseline; justify-items: start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-right: 0; border-bottom: 1px solid var(--line); }
+      .band__cost { font-size: var(--text-xl); }
+      .band__pips, .band__n { margin-top: 0; }
+      .band__pips { align-self: center; }
+      .band__n { justify-self: end; grid-column: 4; }
+      .medal { padding-inline: var(--sp-3); }
     }
   </style>
 

@@ -1,0 +1,55 @@
+---
+import { langPaths, t, placeName } from '../../lib/i18n.js';
+export function getStaticPaths() { return langPaths(); }
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Note from '../../components/Note.astro';
+import MonTile from '../../components/MonTile.astro';
+import { OUTBREAK, WALK, href, placePath } from '../../lib/data.js';
+/* A ticket per outbreak: who it is on the body, where to go on the stub. In
+   the order the places are walked, so two on one route sit together. */
+const at = (p) => { const i = WALK.indexOf(p); return i < 0 ? 999 : i; };
+const items = OUTBREAK.map((o, i) => ({ ...o, i, no: /^Route (\d+)$/.exec(o.place)?.[1] }))
+  .sort((a, b) => (a.no ? 0 : 1) - (b.no ? 0 : 1) || (a.no || 0) - (b.no || 0) || at(a.place) - at(b.place) || a.i - b.i);
+---
+<Base title={t('Mass outbreaks')} current="outbreaks" description={t('The Pokémon that appear in daily mass outbreaks in Pokémon Light Platinum DS, and where.')}>
+  <PageHead title={t('Mass outbreaks')} back={{ href: href('dex/'), label: 'Dex' }}>
+    <p class="count"><output>{items.length}</output> Pokémon · <output>{new Set(items.map((o) => o.place)).size}</output> {t('places')}</p>
+  </PageHead>
+  <div class="rule-note">
+    <Note kind="info" title={t('One a day, after the credits')}>
+      <p>{t('Outbreaks start once you have beaten the Groment City Gym and played to the end of this version. Each day a message in the PDA announces one of these Pokémon out in the overworld, at the place shown.')}</p>
+    </Note>
+  </div>
+
+  <ul class="tickets">
+    {items.map((o) => (
+      <li class="ticket">
+        <div class="ticket__body"><MonTile name={o.name} nat={o.nat} size={64} plates row /></div>
+        <a class="ticket__stub" href={placePath(o.place)}>
+          {o.no
+            ? <><span class="ticket__lbl">{t('Route')}</span><span class="ticket__no num">{o.no}</span></>
+            : <><span class="ticket__lbl">{t('At')}</span><span class="ticket__place">{placeName(o.place)}</span></>}
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <style>
+    .rule-note { margin-bottom: var(--sp-4); }
+    .tickets { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--sp-3); }
+    .ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .ticket__body { padding: var(--sp-2); min-width: 0; display: grid; align-items: center; }
+    .ticket__body :global(.tile) { width: 100%; }
+    /* the stub: torn along a dashed line, with a notch bitten out of each edge */
+    .ticket__stub { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; padding: var(--sp-2); border-left: 2px dashed var(--line-strong); border-radius: 0 var(--radius) var(--radius) 0; color: var(--ink); text-decoration: none; text-align: center; transition: background var(--t-fast) var(--ease); }
+    .ticket__stub::before, .ticket__stub::after { content: ""; position: absolute; left: -9px; width: 16px; height: 8px; background: var(--bg); border: 1px solid var(--line); }
+    .ticket__stub::before { top: -1px; border-top: 0; border-radius: 0 0 8px 8px; }
+    .ticket__stub::after { bottom: -1px; border-bottom: 0; border-radius: 8px 8px 0 0; }
+    .ticket__stub:hover { background: var(--accent); }
+    .ticket__stub:hover > * { color: var(--on-accent); }
+    .ticket__lbl { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+    .ticket__no { font-size: var(--text-2xl); font-weight: 700; line-height: 1; }
+    .ticket__place { font-size: var(--text-sm); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  </style>
+</Base>

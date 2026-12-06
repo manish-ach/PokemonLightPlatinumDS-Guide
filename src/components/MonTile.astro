@@ -1,0 +1,37 @@
+---
+/* A Pokémon as a picture with its name under it: the unit the list pages are
+   built from (a Safari area's row, an evolution line, an outbreak ticket).
+   Links to the dex entry when the species has one. */
+import Plate from './Plate.astro';
+import { SPRITE, SPECIES_BY_NAME, NAT_OF, spPath } from '../lib/data.js';
+import { monName } from '../lib/i18n.js';
+interface Props { name: string; nat?: number; shiny?: boolean; size?: number; plates?: boolean; sub?: string; row?: boolean; }
+const { name, nat, shiny = false, size = 64, plates = false, sub, row = false } = Astro.props;
+const sp = SPECIES_BY_NAME.get(name);
+const id = nat || sp?.nat || NAT_OF.get(name) || 0;
+const Tag = sp ? 'a' : 'span';
+---
+<Tag class:list={['tile', { 'tile--row': row }]} href={sp ? spPath(sp) : undefined} style={`--s:${size}px`}>
+  {id ? <img src={SPRITE(id, shiny)} alt="" width={size} height={size} loading="lazy" decoding="async" /> : <i class="tile__blank" aria-hidden="true"></i>}
+  <span class="tile__text">
+    <b class="tile__name">{monName(name)}</b>
+    {plates && sp && <span class="plates">{sp.types.map((ty) => <Plate type={ty} />)}</span>}
+    {sub && <span class="tile__sub">{sub}</span>}
+  </span>
+</Tag>
+
+<style>
+  .tile { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: var(--sp-1); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; text-align: center; transition: background var(--t-fast) var(--ease); }
+  .tile img, .tile__blank { width: var(--s); height: var(--s); image-rendering: pixelated; }
+  .tile__text { display: grid; justify-items: center; gap: 3px; min-width: 0; }
+  .tile__name { font-size: var(--text-sm); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .tile__sub { font-size: var(--text-xs); color: var(--ink-3); }
+  .tile .plates { justify-content: center; }
+  a.tile:hover { background: var(--surface-2); }
+  a.tile:hover .tile__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+  /* sideways: picture, then name and types beside it */
+  .tile--row { grid-template-columns: var(--s) minmax(0, 1fr); align-items: center; justify-items: start; gap: var(--sp-2); text-align: left; }
+  .tile--row .tile__text { justify-items: start; }
+  .tile--row .plates { justify-content: flex-start; }
+  .tile--row .tile__name { font-size: var(--text-md); }
+</style>

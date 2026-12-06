@@ -1,0 +1,95 @@
+---
+import { langPaths, t, placeName } from '../../lib/i18n.js';
+export function getStaticPaths() { return langPaths(); }
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import MonTile from '../../components/MonTile.astro';
+import { WILDAT, HONEY_MONS, isHoney, href, placePath } from '../../lib/data.js';
+/* Honey trees as stops on one line, in the order the journey reaches them.
+   The levels climb as you go, so every stop carries a gauge: where its levels
+   sit on the one scale the whole page shares. This order is fixed here, by hand. */
+const ORDER = ['Inhore City', 'Inhore Woods', 'Marfeny Lake', 'Route 404', 'Route 405', 'Route 407', 'Route 408', 'Route 409',
+  'Route 410', 'Safari Zone', 'Dardusk Woods', 'Route 411', 'Enermy Town', 'Route 412'];
+const rank = (p) => { const i = ORDER.indexOf(p); return i < 0 ? ORDER.length : i; };
+const nums = (lv) => String(lv || '').split(/[–-]/).map(Number).filter(Boolean);
+const trees = WILDAT.flatMap((w, i) => w.methods.filter((g) => isHoney(g.how)).map((g) => {
+  const ns = g.mons.flatMap((m) => nums(m.levels));
+  return { place: w.place, i, area: g.how.includes(' — ') ? g.how.split(' — ')[0] : '', no: w.place.match(/^Route (\d+)$/)?.[1],
+    mons: g.mons, lo: ns.length ? Math.min(...ns) : 0, hi: ns.length ? Math.max(...ns) : 0 };
+})).sort((a, b) => rank(a.place) - rank(b.place) || a.i - b.i);
+/* the scale: nought to the highest level any tree gives, in steps of five */
+const TOP = Math.ceil(Math.max(5, ...trees.map((x) => x.hi)) / 5) * 5;
+const pct = (n) => Math.round((n / TOP) * 1000) / 10;
+const places = new Set(trees.map((x) => x.place)).size;
+---
+<Base title={t('Honey trees')} current="honey" description={t('The Pokémon that come to Honey trees in Pokémon Light Platinum DS, tree by tree, with their levels.')}>
+  <PageHead title={t('Honey trees')} note={t('Pokémon that come to a tree spread with Honey, and the levels they come at.')} back={{ href: href('dex/'), label: 'Dex' }}>
+    <p class="count"><output>{HONEY_MONS.size}</output> Pokémon · <output>{places}</output> {t('places')}</p>
+  </PageHead>
+
+  {/* no boxes: the line down the page is the journey, a ring is a tree, its
+     sign sits on one side of the line and who comes to it on the other */}
+  <ol class="trail" style={`--steps:${TOP / 5}`}>
+    {trees.map((x) => (
+      <li class="tree">
+        <div class="tree__sign">
+          <a class="tree__name" href={placePath(x.place)}>
+            {x.no ? <><span>{t('Route')}</span><span class="shield shield--lg">{x.no}</span></> : <span>{placeName(x.place)}</span>}
+            {x.area && <span class="tree__area">{t(x.area)}</span>}
+          </a>
+          {x.hi > 0 && (
+            <p class="tree__lv">
+              <span class="gauge" aria-hidden="true"><i style={`left:${pct(x.lo)}%;width:${pct(x.hi - x.lo)}%`}></i></span>
+              <span class="tree__span">{t('Lv.')} <b class="num">{x.lo === x.hi ? x.lo : `${x.lo}–${x.hi}`}</b></span>
+            </p>
+          )}
+        </div>
+        <span class="tree__stop" aria-hidden="true"></span>
+        <div class="tree__mons">
+          {x.mons.map((m) => <MonTile name={m.name} nat={m.nat} size={64} sub={m.levels ? `${t('Lv.')} ${m.levels}` : undefined} />)}
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <style>
+    /* --dot: how far down a stop its ring sits — level with the middle of the sprites */
+    .trail { --dot: 2.5rem; list-style: none; }
+    .tree { display: grid; grid-template-columns: 13rem 1.25rem minmax(0, 1fr); column-gap: var(--sp-4); }
+    /* the sign: the place, then the levels its tree gives, set against the line */
+    .tree__sign { display: grid; align-content: start; justify-items: end; gap: var(--sp-1); padding-top: calc(var(--dot) - 0.875rem); text-align: right; }
+    .tree__name { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--sp-2); min-height: 1.75rem; font-weight: 800; color: var(--ink); text-decoration: none; }
+    .tree__name:hover span:not(.shield):not(.tree__area) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+    .tree__area { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+    .tree__lv { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--text-sm); }
+    .tree__span { font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+    .tree__span b { font-weight: 700; color: var(--ink); }
+    /* the gauge: a ruled strip from nought to the top level, a tick every five,
+       and the stretch this tree covers filled in the line's colour */
+    .gauge { position: relative; width: 6.5rem; height: 8px; border-radius: 2px; background:
+      repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px calc(100% / var(--steps))), var(--surface-2); box-shadow: inset -1px 0 0 var(--line-strong); }
+    .gauge i { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 2px; background: var(--line-c-hi); }
+    /* the line: one stroke through every stop, starting at the first ring and ending at the last */
+    .tree__stop { position: relative; }
+    .tree__stop::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--line-c-hi); }
+    .tree:first-child .tree__stop::before { top: var(--dot); }
+    .tree:last-child .tree__stop::before { bottom: auto; height: var(--dot); }
+    .tree__stop::after { content: ""; position: absolute; left: 50%; top: var(--dot); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--bg); border: 4px solid var(--line-c-hi); }
+    /* who comes to the tree: a run of tiles on the page itself */
+    .tree__mons { display: flex; flex-wrap: wrap; padding-top: var(--sp-1); }
+    .tree__mons :global(.tile) { flex: none; width: 5.75rem; }
+    .tree__mons :global(.tile__name) { overflow-wrap: normal; }
+
+    /* narrow: the line moves to the left edge, the sign goes above its tiles */
+    @media (max-width: 719px) {
+      .trail { --dot: calc(var(--sp-3) + 0.875rem); }
+      .tree { grid-template-columns: 1.25rem minmax(0, 1fr); grid-template-areas: "stop sign" "stop mons"; column-gap: var(--sp-3); }
+      .tree__stop { grid-area: stop; }
+      .tree__sign { grid-area: sign; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: var(--sp-2); padding-top: var(--sp-3); text-align: left; }
+      .tree__name { justify-content: flex-start; }
+      .tree__mons { grid-area: mons; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); padding-block: 0 var(--sp-1); margin-left: calc(var(--sp-1) * -1); }
+      .tree__mons :global(.tile) { width: auto; padding-inline: 0; }
+      .gauge { width: 4.5rem; }
+    }
+  </style>
+</Base>

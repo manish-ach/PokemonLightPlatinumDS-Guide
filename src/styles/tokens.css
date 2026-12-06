@@ -58,6 +58,8 @@
   --odd:           oklch(0.48 0.12 300);   /* hack instability */
   --odd-soft:      oklch(0.955 0.03 300);
   --info-soft:     oklch(0.955 0.025 255);  /* behind --accent-ink notes */
+  --honey:         oklch(0.46 0.10 70);    /* comes to a Honey tree */
+  --honey-soft:    oklch(0.955 0.045 88);
 
   /* Sun Palace gear directions */
   --sp-cw:         oklch(0.6 0.17 30);
@@ -122,89 +124,109 @@
   color-scheme: light;
 }
 
-/* dark: night signage. The page is navy, clearly blue and not black; panels
-   lift off it; the bar is the deepest tone so it still frames the page. Two
-   things do not dim, because they are how you find your way: number shields
-   turn white with navy figures, and type plates keep their daylight colours.
-   The same block is written twice because one selector follows the system and
-   the other the switch in the top bar. */
+/* dark: signage at dusk. A slate page with only a breath of blue in it, panels
+   one step lighter, the bar one step darker so it still frames the page. Ink is
+   off-white, not white, and the yellow, the shields and the type plates are all
+   turned down a notch, so nothing glares against the page. The same block is
+   written twice because one selector follows the system and the other the
+   switch in the top bar. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg:          oklch(0.215 0.035 258);
-    --surface:     oklch(0.27 0.04 258);
-    --surface-2:   oklch(0.315 0.042 258);
-    --line:        oklch(0.375 0.04 258);
-    --line-strong: oklch(0.56 0.035 258);
-    --ink:         oklch(0.97 0.005 250);
-    --ink-2:       oklch(0.86 0.015 250);
-    --ink-3:       oklch(0.76 0.02 250);
-    --sign:        oklch(0.155 0.03 258);
-    --sign-2:      oklch(0.25 0.04 258);
-    --sign-line:   oklch(0.36 0.04 258);
-    --shield:      oklch(0.94 0.012 250);
-    --on-shield:   oklch(0.2 0.035 258);
-    --shield-line: oklch(0.94 0.012 250);
-    --accent-soft: oklch(0.38 0.07 95);
-    --accent-ink:  oklch(0.84 0.09 255);
-    --line-world-hi: oklch(0.74 0.12 255);
-    --line-mon-hi:   oklch(0.76 0.13 12);
-    --line-bag-hi:   oklch(0.78 0.10 175);
-    --line-story-hi: oklch(0.76 0.12 300);
+    --bg:          oklch(0.275 0.014 255);
+    --surface:     oklch(0.315 0.015 255);
+    --surface-2:   oklch(0.355 0.016 255);
+    --line:        oklch(0.41 0.016 255);
+    --line-strong: oklch(0.58 0.018 255);
+    --ink:         oklch(0.93 0.006 250);
+    --ink-2:       oklch(0.83 0.01 250);
+    --ink-3:       oklch(0.75 0.012 250);
+    --sign:        oklch(0.225 0.016 255);
+    --sign-2:      oklch(0.30 0.018 255);
+    --sign-line:   oklch(0.39 0.018 255);
+    --on-sign:     oklch(0.94 0.005 250);
+    --on-sign-2:   oklch(0.80 0.012 250);
+    --accent:      oklch(0.84 0.14 95);
+    --accent-hover: oklch(0.80 0.14 92);
+    --shield:      oklch(0.87 0.008 250);
+    --on-shield:   oklch(0.24 0.02 255);
+    --shield-line: oklch(0.87 0.008 250);
+    --accent-soft: oklch(0.42 0.05 95);
+    --accent-ink:  oklch(0.82 0.07 255);
+    --line-world:  oklch(0.50 0.12 255);
+    --line-mon:    oklch(0.52 0.14 12);
+    --line-bag:    oklch(0.50 0.085 175);
+    --line-story:  oklch(0.49 0.13 300);
+    --line-world-hi: oklch(0.75 0.09 255);
+    --line-mon-hi:   oklch(0.76 0.10 12);
+    --line-bag-hi:   oklch(0.77 0.08 175);
+    --line-story-hi: oklch(0.76 0.09 300);
     --line-c-hi:   var(--accent);
-    --ok:          oklch(0.80 0.14 155);
-    --ok-soft:     oklch(0.33 0.05 155);
-    --warn:        oklch(0.80 0.13 40);
-    --warn-soft:   oklch(0.34 0.06 30);
-    --odd:         oklch(0.81 0.11 300);
-    --odd-soft:    oklch(0.34 0.055 300);
-    --info-soft:   oklch(0.34 0.06 255);
-    --sp-sun:      oklch(0.84 0.14 90);
-    --plate-l: 0.86;
-    --plate-edge-l: 0.52;
-    --plate-ink:   oklch(0.2 0.035 258);
-    --shadow-pop: 0 10px 30px oklch(0.1 0.03 258 / 0.55), 0 2px 6px oklch(0.1 0.03 258 / 0.45);
-    --shadow-dialog: 0 16px 48px oklch(0.08 0.03 258 / 0.7);
-    --scrim: oklch(0.1 0.03 258 / 0.7);
+    --ok:          oklch(0.80 0.11 155);
+    --ok-soft:     oklch(0.37 0.04 155);
+    --warn:        oklch(0.80 0.10 40);
+    --warn-soft:   oklch(0.38 0.045 30);
+    --odd:         oklch(0.81 0.09 300);
+    --odd-soft:    oklch(0.38 0.04 300);
+    --info-soft:   oklch(0.38 0.04 255);
+    --honey:       oklch(0.83 0.09 82);
+    --honey-soft:  oklch(0.38 0.04 82);
+    --sp-sun:      oklch(0.83 0.11 90);
+    --plate-l: 0.84;
+    --plate-edge-l: 0.56;
+    --plate-ink:   oklch(0.24 0.02 255);
+    --shadow-pop: 0 10px 30px oklch(0.15 0.015 255 / 0.45), 0 2px 6px oklch(0.15 0.015 255 / 0.35);
+    --shadow-dialog: 0 16px 48px oklch(0.12 0.015 255 / 0.6);
+    --scrim: oklch(0.15 0.015 255 / 0.62);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg:          oklch(0.215 0.035 258);
-  --surface:     oklch(0.27 0.04 258);
-  --surface-2:   oklch(0.315 0.042 258);
-  --line:        oklch(0.375 0.04 258);
-  --line-strong: oklch(0.56 0.035 258);
-  --ink:         oklch(0.97 0.005 250);
-  --ink-2:       oklch(0.86 0.015 250);
-  --ink-3:       oklch(0.76 0.02 250);
-  --sign:        oklch(0.155 0.03 258);
-  --sign-2:      oklch(0.25 0.04 258);
-  --sign-line:   oklch(0.36 0.04 258);
-  --shield:      oklch(0.94 0.012 250);
-  --on-shield:   oklch(0.2 0.035 258);
-  --shield-line: oklch(0.94 0.012 250);
-  --accent-soft: oklch(0.38 0.07 95);
-  --accent-ink:  oklch(0.84 0.09 255);
-  --line-world-hi: oklch(0.74 0.12 255);
-  --line-mon-hi:   oklch(0.76 0.13 12);
-  --line-bag-hi:   oklch(0.78 0.10 175);
-  --line-story-hi: oklch(0.76 0.12 300);
+  --bg:          oklch(0.275 0.014 255);
+  --surface:     oklch(0.315 0.015 255);
+  --surface-2:   oklch(0.355 0.016 255);
+  --line:        oklch(0.41 0.016 255);
+  --line-strong: oklch(0.58 0.018 255);
+  --ink:         oklch(0.93 0.006 250);
+  --ink-2:       oklch(0.83 0.01 250);
+  --ink-3:       oklch(0.75 0.012 250);
+  --sign:        oklch(0.225 0.016 255);
+  --sign-2:      oklch(0.30 0.018 255);
+  --sign-line:   oklch(0.39 0.018 255);
+  --on-sign:   oklch(0.94 0.005 250);
+  --on-sign-2:   oklch(0.80 0.012 250);
+  --accent:    oklch(0.84 0.14 95);
+  --accent-hover: oklch(0.80 0.14 92);
+  --shield:      oklch(0.87 0.008 250);
+  --on-shield:   oklch(0.24 0.02 255);
+  --shield-line: oklch(0.87 0.008 250);
+  --accent-soft: oklch(0.42 0.05 95);
+  --accent-ink:  oklch(0.82 0.07 255);
+  --line-world:  oklch(0.50 0.12 255);
+  --line-mon:    oklch(0.52 0.14 12);
+  --line-bag:    oklch(0.50 0.085 175);
+  --line-story:  oklch(0.49 0.13 300);
+  --line-world-hi: oklch(0.75 0.09 255);
+  --line-mon-hi:   oklch(0.76 0.10 12);
+  --line-bag-hi:   oklch(0.77 0.08 175);
+  --line-story-hi: oklch(0.76 0.09 300);
   --line-c-hi:   var(--accent);
-  --ok:          oklch(0.80 0.14 155);
-  --ok-soft:     oklch(0.33 0.05 155);
-  --warn:        oklch(0.80 0.13 40);
-  --warn-soft:   oklch(0.34 0.06 30);
-  --odd:         oklch(0.81 0.11 300);
-  --odd-soft:    oklch(0.34 0.055 300);
-  --info-soft:   oklch(0.34 0.06 255);
-  --sp-sun:      oklch(0.84 0.14 90);
-  --plate-l: 0.86;
-  --plate-edge-l: 0.52;
-  --plate-ink:   oklch(0.2 0.035 258);
-  --shadow-pop: 0 10px 30px oklch(0.1 0.03 258 / 0.55), 0 2px 6px oklch(0.1 0.03 258 / 0.45);
-  --shadow-dialog: 0 16px 48px oklch(0.08 0.03 258 / 0.7);
-  --scrim: oklch(0.1 0.03 258 / 0.7);
+  --ok:          oklch(0.80 0.11 155);
+  --ok-soft:     oklch(0.37 0.04 155);
+  --warn:        oklch(0.80 0.10 40);
+  --warn-soft:   oklch(0.38 0.045 30);
+  --odd:         oklch(0.81 0.09 300);
+  --odd-soft:    oklch(0.38 0.04 300);
+  --info-soft:   oklch(0.38 0.04 255);
+  --honey:       oklch(0.83 0.09 82);
+  --honey-soft:  oklch(0.38 0.04 82);
+  --sp-sun:      oklch(0.83 0.11 90);
+  --plate-l: 0.84;
+  --plate-edge-l: 0.56;
+  --plate-ink:   oklch(0.24 0.02 255);
+  --shadow-pop: 0 10px 30px oklch(0.15 0.015 255 / 0.45), 0 2px 6px oklch(0.15 0.015 255 / 0.35);
+  --shadow-dialog: 0 16px 48px oklch(0.12 0.015 255 / 0.6);
+  --scrim: oklch(0.15 0.015 255 / 0.62);
   color-scheme: dark;
 }
 

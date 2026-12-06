@@ -15,6 +15,9 @@ export function GET() {
   for (const [en, es] of Object.entries(ES_NAME))
     rows.push(isEs() ? { t: en, k: t('English name of {name}', { name: es }), u: placePath(en) }
       : { t: es, k: t('Spanish name of {name}', { name: en }), u: placePath(en) });
+  rows.push({ t: t('The Panotem aurora'), k: t('Dates and evolution'), u: href('aurora/') });
+  for (const [label, path] of [['Headbutt trees', 'headbutt/'], ['Honey trees', 'honey/'], ['Mass outbreaks', 'outbreaks/'], ['Not in the dex', 'not-in-dex/']]) rows.push({ t: t(label), k: 'Pokémon', u: href(path) });
+  rows.push({ t: t('Safari Zone Pokémon'), k: 'Pokémon', u: href('safari/') });
   for (const g of GYMS) rows.push({ t: t('{city} Gym', { city: placeName(g.city) }), k: `${g.leader} · ${t(g.badge)}`, u: href(`gyms/${slug(g.city)}/`) });
   for (const s of ALLSPECIES) rows.push({ t: s.name, k: s.reg ? `Dex ${dex(s.reg)}` : t('Not in dex'), u: spPath(s) });
   for (const a of ALOLAN) rows.push({ t: a.name, k: `${t('Alolan form')} · Dex ${dex(a.reg)}`, u: spPath({ ...a, alolan: true }) });

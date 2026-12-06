@@ -3,13 +3,26 @@ import '@fontsource-variable/overpass';
 import '@fontsource-variable/overpass-mono';
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
-import { href, asset, BASE } from '../lib/data.js';
-import { LINES, lineOf } from '../lib/nav.js';
-import { t, rich, isEs, clientDict } from '../lib/i18n.js';
+import { href, asset, BASE, GYMS, POCKETS, slug, PLACE_GROUPS, placePath, GYM_AT } from '../lib/data.js';
+import { LINES, lineOf, navEntries } from '../lib/nav.js';
+import { t, rich, isEs, clientDict, placeName } from '../lib/i18n.js';
 
 interface Props { title: string; description?: string; current?: string; }
 const { title, description = 'A field guide to Pokémon Light Platinum DS.', current = '' } = Astro.props;
 const line = lineOf(current);
+/* what drops down under a section in the wide nav: the parts of it that have
+   their own page or tab. A section with nothing under it gets no triangle.
+   A part may have `kids`: the pages under it, which fly out beside the menu —
+   under Places, each group opens onto the places in it. */
+const SUBS = {
+  places: { all: { label: t('All places'), path: 'places/#all', tab: 'all' },
+    parts: PLACE_GROUPS.map((g) => ({ label: t(g.label), path: `places/#${g.id}`, tab: g.id,
+      kids: g.places.map((p) => ({ label: placeName(p.name), url: placePath(p.name), no: GYM_AT.get(p.name)?.order })) })) },
+  gyms: { all: { label: t('All gyms'), path: 'gyms/' },
+    parts: GYMS.map((g) => ({ label: placeName(g.city), path: `gyms/${slug(g.city)}/`, no: g.order })) },
+  items: { all: { label: t('All items'), path: 'items/' },
+    parts: POCKETS.map((p) => ({ label: t(p.label), path: `items/${p.id}/` })) },
+};
 const es = isEs();
 /* this page in each language, for the switch in the bar */
 const here = Astro.url.pathname.replace(BASE, '').replace(/^\/es(?=\/|$)/, '').replace(/^\//, '');
@@ -44,9 +57,46 @@ const enUrl = asset(here), esUrl = asset(`es/${here}`);
       <nav class="nav" aria-label={t('Sections')}>
         {LINES.map((l) => (
           <ul class="nav__group" style={`--lc:var(--line-${l.key})`} aria-label={t(l.label)}>
-            {l.sections.map((s) => (
-              <li><a href={href(s.path)} aria-current={current === s.key ? 'page' : undefined}>{t(s.label)}</a></li>
-            ))}
+            {navEntries(l).map((e) => {
+              /* several sections gathered under one name: "Pokémon", "Others" */
+              if (e.menu) return (
+                <li class="nav__item has-sub">
+                  <button type="button" class:list={['nav__trigger', { 'is-current': e.items.some((x) => x.key === current) }]} aria-haspopup="true">{t(e.menu)}<span class="nav__tri" aria-hidden="true"></span></button>
+                  <ul class="nav__sub" aria-label={t(e.menu)}>
+                    {e.items.map((x) => (<>
+                      <li><a class:list={[{ nav__all: x.lead }]} href={href(x.path)} aria-current={current === x.key ? 'page' : undefined}>{t(x.label)}</a></li>
+                      {x.lead && <li class="nav__sep" role="separator"></li>}
+                    </>))}
+                  </ul>
+                </li>
+              );
+              const s = e.section; const subs = SUBS[s.key];
+              /* a section with parts is a trigger, not a link: its menu opens on
+                 hover or focus, with the overview first and the parts under a rule */
+              return subs ? (
+                <li class="nav__item has-sub">
+                  <button type="button" class:list={['nav__trigger', { 'is-current': current === s.key }]} aria-haspopup="true">{t(s.label)}<span class="nav__tri" aria-hidden="true"></span></button>
+                  <ul class="nav__sub" aria-label={t(s.label)}>
+                    <li><a class="nav__all" href={href(subs.all.path)} data-place-tab={subs.all.tab}>{subs.all.label}</a></li>
+                    <li class="nav__sep" role="separator"></li>
+                    {subs.parts.map((x) => x.kids?.length ? (
+                      <li class="has-fly">
+                        <a href={href(x.path)} data-place-tab={x.tab} aria-haspopup="true">{x.label}<span class="nav__chev" aria-hidden="true"></span></a>
+                        <ul class="nav__fly" aria-label={x.label}>
+                          {x.kids.map((k) => (
+                            <li><a href={k.url} aria-current={Astro.url.pathname === k.url ? 'page' : undefined}>{k.label}{k.no && <span class="shield">{k.no}</span>}</a></li>
+                          ))}
+                        </ul>
+                      </li>
+                    ) : (
+                      <li><a href={href(x.path)} data-place-tab={x.tab}>{x.no && <span class="shield">{x.no}</span>}{x.label}</a></li>
+                    ))}
+                  </ul>
+                </li>
+              ) : (
+                <li class="nav__item"><a href={href(s.path)} aria-current={current === s.key ? 'page' : undefined}>{t(s.label)}</a></li>
+              );
+            })}
           </ul>
         ))}
       </nav>
