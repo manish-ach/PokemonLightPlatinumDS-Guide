@@ -3,7 +3,7 @@ import { langPaths, t, placeName } from '../../../lib/i18n.js';
 export function getStaticPaths() { return langPaths(); }
 import Base from '../../../layouts/Base.astro';
 import PageHead from '../../../components/PageHead.astro';
-import { TOWNS, ROUTES_P, OTHER_P, WILD_BY_PLACE, GYM_AT, PHENOM_BY_PLACE, OUTBREAK_BY_PLACE, hasContent, placePath, SPRITE, LISTED, ES_NAME, EVENTS_AT, PLACE_GROUPS } from '../../../lib/data.js';
+import { TOWNS, ROUTES_P, OTHER_P, WILD_BY_PLACE, GYM_AT, PHENOM_BY_PLACE, OUTBREAK_BY_PLACE, hasContent, placePath, SPRITE, LISTED, ES_NAME, EVENTS_AT, PLACE_GROUPS, PLACE_BLURB } from '../../../lib/data.js';
 
 /* the species a place's DexNav lists, once each, in table order */
 const strip = (name) => {
@@ -14,8 +14,10 @@ const strip = (name) => {
   return out;
 };
 /* what the filter box matches: the name in both languages, and everything that lives there */
-const q = (p) => [p.name, ES_NAME[p.name] || '', placeName(p.name), ...strip(p.name).map((m) => m.name), GYM_AT.get(p.name)?.leader || '', ...EVENTS_AT(p.name).map((e) => e.name),
+const q = (p) => [p.name, ES_NAME[p.name] || '', placeName(p.name), blurb(p), ...strip(p.name).map((m) => m.name), GYM_AT.get(p.name)?.leader || '', ...EVENTS_AT(p.name).map((e) => e.name),
   ...(PHENOM_BY_PLACE.get(p.name) || []).map((x) => x.name), ...(OUTBREAK_BY_PLACE.get(p.name) || []).map((x) => x.name)].join(' ').toLowerCase();
+/* the game's own line about a place, in the page's language; empty where we have none */
+const blurb = (p) => (PLACE_BLURB(p.name) ? t(PLACE_BLURB(p.name)) : '');
 const routeNo = (name) => name.match(/^Route (\d+)(.*)$/);
 const facts = (p) => {
   const gym = GYM_AT.get(p.name), ph = PHENOM_BY_PLACE.get(p.name) || [], ob = OUTBREAK_BY_PLACE.get(p.name) || [];
@@ -83,7 +85,7 @@ const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woo
     <div class="ov">
       <section>
         <h2 class="rule"><a href="#towns" data-place-tab="towns">{t('Cities & towns')}</a> <span class="small muted num">{towns.length}</span></h2>
-        <ol class="ov__list">
+        <ol class="ov__list ov__line">
           {towns.map((p) => { const gym = GYM_AT.get(p.name); return (
             <li><a href={placePath(p.name)}>{placeName(p.name)}{gym && <span class="shield" title={t(gym.badge)}>{gym.order}</span>}</a></li>
           ); })}
@@ -114,10 +116,11 @@ const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woo
   <section class="group" id="towns" data-group>
     <h2>{t('Cities & towns')}</h2>
     <ul class="ledger">
-      {towns.map((p) => { const f = facts(p); const mons = strip(p.name); return (
-        <li data-q={q(p)}>
+      {towns.map((p) => { const f = facts(p); const mons = strip(p.name); const say = blurb(p); return (
+        <li data-q={q(p)} class:list={[{ 'has-blurb': !!say }]}>
           <a class="ledger__row" href={placePath(p.name)}>
-            <span class="ledger__name">{placeName(p.name)}</span>
+            <span class="ledger__name">{placeName(p.name)}{f.gym && <span class="shield ledger__gym" title={t(f.gym.badge)}>{f.gym.order}</span>}</span>
+            {say && <span class="blurb">{say}</span>}
             <span class="ledger__meta meta--stack">
               {(f.gym || f.ph.length > 0 || f.ob.length > 0) && (
                 <span>
@@ -128,12 +131,13 @@ const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woo
                   {f.ob.length > 0 && <>{f.ob.map((x) => x.name).join(', ')} — {t('outbreak')}</>}
                 </span>
               )}
-              {f.ev.length > 0 && <span class="events"><span class="events__k">{t('Events')}</span>{f.ev.map((e, i) => <>{i > 0 && ' · '}{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</>)}</span>}
+              {f.ev.length > 0 && <span class="events"><span class="events__k">{t('Events')}</span><b class="events__n num">{f.ev.length}</b>{f.ev.map((e, i) => <>{i > 0 && ' · '}{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</>)}</span>}
             </span>
             <span class="ledger__end">
               {mons.length > 0
                 ? <span class="strip">{mons.slice(0, MAX).map((m) => <img src={SPRITE(m.nat)} alt="" width="32" height="32" loading="lazy" decoding="async" />)}{mons.length > MAX && <span class="strip__more">+{mons.length - MAX}</span>}</span>
                 : <span>{t('No wild list yet')}</span>}
+              {mons.length > 0 && <span class="peek__n"><b class="num">{mons.length}</b> Pokémon</span>}
             </span>
           </a>
         </li>
@@ -145,20 +149,26 @@ const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woo
   <section class="group" id="routes" data-group>
     <h2>{t('Routes')}</h2>
     <ol class="track routes">
-      {routes.map((p) => { const f = facts(p); const mons = strip(p.name); const r = routeNo(p.name); return (
-        <li data-q={q(p)}>
+      {routes.map((p) => { const f = facts(p); const mons = strip(p.name); const r = routeNo(p.name); const say = blurb(p); return (
+        <li data-q={q(p)} class:list={[{ 'has-blurb': !!say }]}>
           <a class="track__stop" href={placePath(p.name)} aria-label={placeName(p.name)}>
             {r ? <span class="shield shield--lg track__no">{r[1]}</span> : <span class="track__dot"></span>}
             <span class="track__body route">
               <span class="route__what">
                 {!r && <b>{placeName(p.name)}</b>}
                 {r && r[2] && <b>{r[2].trim()}</b>}
+                {say && <span class="blurb">{say}</span>}
                 {f.ph.length > 0 && <span>{f.ph.map((x) => x.name).join(', ')} — {t('phenomena')}</span>}
                 {f.ob.length > 0 && <span>{f.ob.map((x) => x.name).join(', ')} — {t('outbreak')}</span>}
-                {f.ev.length > 0 && <span class="events"><span class="events__k">{t('Events')}</span>{f.ev.map((e, i) => <>{i > 0 && ' · '}{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</>)}</span>}
+                {f.ev.length > 0 && <span class="events"><span class="events__k">{t('Events')}</span><b class="events__n num">{f.ev.length}</b>{f.ev.map((e, i) => <>{i > 0 && ' · '}{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</>)}</span>}
                 {!f.any && mons.length === 0 && <span>{t('No wild list yet')}</span>}
               </span>
-              {mons.length > 0 && <span class="strip">{mons.slice(0, 14).map((m) => <img src={SPRITE(m.nat)} alt="" width="32" height="32" loading="lazy" decoding="async" />)}{mons.length > 14 && <span class="strip__more">+{mons.length - 14}</span>}</span>}
+              {mons.length > 0 && (
+                <span class="peek">
+                  <span class="strip">{mons.slice(0, 14).map((m) => <img src={SPRITE(m.nat)} alt="" width="32" height="32" loading="lazy" decoding="async" />)}{mons.length > 14 && <span class="strip__more">+{mons.length - 14}</span>}</span>
+                  <span class="peek__n"><b class="num">{mons.length}</b> Pokémon</span>
+                </span>
+              )}
             </span>
           </a>
         </li>
@@ -180,14 +190,16 @@ const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woo
             {tb.grounds.map((g) => <th scope="col" class="gr__col">{t(g)}</th>)}
             <th scope="col" class="gr__col gr__sum">Pokémon</th>
             <th scope="col" class="gr__what">{t('Events')}</th>
+            <th class="gr__peek"></th>
           </tr>
         </thead>
         <tbody>
-          {tb.places.map((p) => { const f = facts(p); const mons = strip(p.name); const ways = terrain(p.name); const parts = partsOf(p.name); return (
-            <tr data-q={q(p)}>
+          {tb.places.map((p) => { const f = facts(p); const mons = strip(p.name); const ways = terrain(p.name); const parts = partsOf(p.name); const say = blurb(p); return (
+            <tr data-q={q(p)} class:list={[{ 'has-blurb': !!say }]}>
               <th scope="row" class="gr__place">
                 <a href={placePath(p.name)}>{placeName(p.name)}</a>
                 {parts.length > 0 && <span class="gr__parts">{parts.map((x) => t(x)).join(' · ')}</span>}
+                {say && <span class="blurb">{say}</span>}
               </th>
               {tb.grounds.map((k) => <td class:list={['gr__cell', { 'is-on': ways.has(k) }]} data-l={t(k)}>{ways.has(k) ? <b class="num">{ways.get(k)}</b> : null}</td>)}
               <td class:list={['gr__cell gr__sum', { 'is-on': mons.length > 0 }]} data-l="Pokémon">{mons.length > 0 ? <b class="num">{mons.length}</b> : null}</td>
@@ -196,6 +208,8 @@ const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woo
                 {f.ev.map((e) => <span>{e.name}{e.urgent && <> <span class="pill events__pill">{t('Timed')}</span></>}</span>)}
                 {mons.length === 0 && !f.any && <span class="gr__none">{t('No wild list yet')}</span>}
               </td>
+              {/* phones: who lives there, in the one row every place's block has */}
+              <td class="gr__peek">{mons.length > 0 && <span class="strip">{mons.slice(0, MAX).map((m) => <img src={SPRITE(m.nat)} alt="" width="32" height="32" loading="lazy" decoding="async" />)}</span>}</td>
             </tr>
           ); })}
         </tbody>
@@ -376,7 +390,100 @@ const REST = TABLES.map((x) => ({ ...x, short: x.id === 'caves' ? 'Caves' : 'Woo
       .grounds .gr__sum { border: 0; position: absolute; right: var(--sp-4); top: var(--sp-3); }
       .grounds .gr__sum.is-on::before { content: none; }
       .gr__what { flex: 1 1 100%; padding: 0; }
-      .gr__what:empty { display: none; }
+      .gr__what:empty, .gr__what:not(:has(span)) { display: none; }
+    }
+
+    /* the strip's total and the events' count are the phone's; wider, the strip says "+n" and the events are read in full */
+    .peek { min-width: 0; }
+    .peek__n, .events__n, .blurb, .ledger__gym, .grounds .gr__peek { display: none; }
+
+    /* ---- phones: no panel holds the rows together. A place stands alone,
+       with room around it, and says four things at most: its name, what marks
+       it out, one row of who lives there with the total, one line of events. */
+    @media (max-width: 719px) {
+      /* who lives there: one row, never two. It runs off under a fade, and the figure beside it is the whole count */
+      .strip {
+        flex-wrap: nowrap; gap: 0; min-width: 0; overflow: hidden;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+      }
+      .strip img { flex: none; width: 48px; height: 48px; margin: -4px -3px; image-rendering: auto; }
+      .strip__more { display: none; }
+      .peek, .ledger__end { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); width: 100%; }
+      .peek__n { display: block; font-size: var(--text-sm); color: var(--ink-2); white-space: nowrap; }
+      .peek__n b { font-weight: 700; color: var(--ink); }
+      /* events: how many, then as many names as one line holds */
+      .events { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-2); }
+      .events__k { margin-right: var(--sp-1); color: var(--ink); }
+      .events .events__n { display: inline-grid; place-items: center; min-width: 1.375rem; height: 1.25rem; margin-right: var(--sp-2); padding: 2px 4px 0; border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--text-xs); font-weight: 700; color: var(--ink); vertical-align: 1px; }
+      .events__pill { display: none; }
+
+      /* the summary: names on the page itself. Towns are stops down a line, in the order the journey reaches them */
+      .ov { gap: var(--sp-6); }
+      .ov__list, .ov__routes { background: none; border: 0; border-radius: 0; overflow: visible; }
+      .ov__list li + li { border-top: 0; }
+      .ov__list a { min-height: 44px; padding-inline: 0; }
+      .ov__list a:focus-visible, .ov__routes a:focus-visible { outline-offset: 2px; box-shadow: none; border-radius: var(--radius-sm); }
+      .ov__line { position: relative; padding-left: 30px; }
+      .ov__line::before { content: ""; position: absolute; left: 7px; top: 22px; bottom: 22px; width: 4px; border-radius: 2px; background: var(--line-c-hi); }
+      .ov__line li { position: relative; }
+      .ov__line li::before { content: ""; position: absolute; left: -30px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--bg); border: 4px solid var(--line-c-hi); }
+      /* routes: their shields, six to a row, strung on the same line */
+      .ov__routes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .ov__routes li { position: relative; box-shadow: none; }
+      .ov__routes li::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--line-c-hi); }
+      .ov__routes li:nth-child(6n + 1)::before { left: 50%; border-radius: 2px 0 0 2px; }
+      .ov__routes li:nth-child(6n)::before, .ov__routes li:last-child::before { right: 50%; border-radius: 0 2px 2px 0; }
+      .ov__routes a { position: relative; min-height: 48px; }
+      .ov__routes .shield { box-shadow: 0 0 0 3px var(--bg); }
+      /* the two small groups: two open columns of names */
+      .ov__stack { gap: var(--sp-6); }
+      .ov__list--cols { column-gap: var(--sp-4); }
+      .ov__list--cols li { box-shadow: none; }
+      .ov__list--cols a { line-height: 1.25; }
+
+      /* cities and towns: each its own sign, apart from the next */
+      .ledger { display: grid; gap: var(--sp-3); background: none; border: 0; border-radius: 0; overflow: visible; }
+      .ledger > li { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+      .ledger__row { gap: var(--sp-1); min-height: 0; padding: var(--sp-3) var(--sp-4); }
+      .ledger__row:focus-visible { border-radius: var(--radius); }
+      .ledger__name { flex-wrap: nowrap; justify-content: space-between; font-size: var(--text-lg); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+      .ledger__name::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 3px; border: solid var(--ink-3); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+      .meta--stack { gap: var(--sp-1); }
+      .ledger__name { margin-bottom: 2px; }
+      .ledger__end { margin-top: var(--sp-1); }
+
+      /* what the game's map says of the place. Where we have it, it is the
+         block's text: the tallies and the lists of names give way to it and
+         wait on the place's own page */
+      .blurb { display: block; font-size: var(--text-sm); font-weight: 400; line-height: 1.5; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; white-space: normal; }
+      .has-blurb .ledger__meta, .has-blurb .peek__n, .has-blurb .route__what > span:not(.blurb) { display: none; }
+      .has-blurb .ledger__end:not(:has(.strip)) { display: none; }
+      .has-blurb .peek, .has-blurb .ledger__end { grid-template-columns: minmax(0, 1fr); }
+      .grounds tr.has-blurb .gr__cell, .grounds tr.has-blurb .gr__what { display: none !important; }
+      .gr__place .blurb { margin-top: var(--sp-1); }
+      /* a gym town carries its number beside its name */
+      .ledger__gym { display: inline-flex; }
+      .ledger__name { justify-content: flex-start; }
+      .ledger__name::after { margin-left: auto; }
+      .grounds .gr__peek { display: block; flex: 1 1 100%; min-width: 0; }
+      .grounds .gr__peek:empty { display: none; }
+
+      /* routes: the line stays, each stop gets air and one row of sprites */
+      .track__stop { padding-block: var(--sp-4); }
+      .track::before { top: 30px; bottom: 30px; }
+      .route { row-gap: var(--sp-2); }
+      .route__what { gap: var(--sp-1); }
+
+      /* caves, and woods and water: a block per place, apart from the next */
+      .grounds { background: none; border: 0; border-radius: 0; }
+      .grounds tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+      .grounds tbody tr, .grounds tbody tr:first-child { gap: var(--sp-2) var(--sp-3); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+      .grounds .gr__place { font-size: var(--text-lg); line-height: 1.2; letter-spacing: -0.01em; }
+      .gr__parts { margin-top: var(--sp-1); line-height: 1.35; }
+      .grounds .gr__sum { right: var(--sp-4); top: var(--sp-4); }
+      .gr__cell b { min-width: 1.625rem; height: 1.5rem; }
+      .gr__what { line-height: 1.4; }
     }
   </style>
 

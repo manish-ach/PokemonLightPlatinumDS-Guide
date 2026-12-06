@@ -6,6 +6,7 @@ import Plate from '../../../components/Plate.astro';
 import Lineup from '../../../components/Lineup.astro';
 import Stepper from '../../../components/Stepper.astro';
 import Note from '../../../components/Note.astro';
+import Dock from '../../../components/Dock.astro';
 import { GYMS, gymArt, href, slug, placePath, PLACES } from '../../../lib/data.js';
 
 export function getStaticPaths() {
@@ -26,7 +27,7 @@ const title = t('{city} Gym', { city: placeName(gym.city) });
   </PageHead>
 
   {/* the leader's card: the pair, then the facts. The badge appears once, beside its name. */}
-  <div class="leader">
+  <div class="leader" data-panel="team">
     {art && <img class="leader__pair" src={art.leader.src} width={art.leader.w} height={art.leader.h} alt={t('{leader} and their strongest Pokémon', { leader: gym.leader })} decoding="async" />}
     <dl class="kv facts leader__facts">
       <div><dt>{t('Leader')}</dt><dd>{gym.leader} · {t('badge')} <span class="shield">{gym.order}</span> {t('of')} {GYMS.length}</dd></div>
@@ -37,24 +38,29 @@ const title = t('{city} Gym', { city: placeName(gym.city) });
   </div>
 
   {gym.unlock && (
-    <div class="unlock">
+    <div class="unlock" data-panel="team">
       <Note kind="info" title={t(gym.unlockShort)}>
         <p set:html={rich(gym.unlock, Object.fromEntries((gym.unlockLinks || []).map((to, n) => [n + 1, `<a href="${href(to)}">`])))} />
       </Note>
     </div>
   )}
 
-  <section class="block">
+  <section class="block" data-panel="team">
     <h2>{t('The team')} <span class="small muted num">{gym.team.length}</span></h2>
     <Lineup team={gym.team} />
   </section>
 
   {gym.rematch.map((r, n) => (
-    <section class="block">
+    <section class="block" data-panel="rematch">
       <h2>{t('Rematch {n}', { n: n + 1 })} <span class="small muted num">{t('lv')} {r.levels}</span></h2>
       <Lineup team={r.team} />
     </section>
   ))}
+
+  {/* on a phone: the first fight and the rematches as two parts, the neighbouring gyms at the ends */}
+  <Dock back={{ href: href('gyms/'), label: t('Gyms') }}
+    tabs={gym.rematch.length > 0 ? [{ id: 'team', label: t('Team'), icon: 'leader' }, { id: 'rematch', label: t('Rematches'), icon: 'rematch' }] : []}
+    prev={GYMS[i - 1] ? side(GYMS[i - 1]) : null} next={GYMS[i + 1] ? side(GYMS[i + 1]) : null} />
 
   <style>
     /* one light panel: the pair on the left, the facts filling the rest */

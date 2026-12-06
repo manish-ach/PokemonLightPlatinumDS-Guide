@@ -105,10 +105,8 @@ main { padding-block: var(--sp-4) var(--sp-12); flex: 1 0 auto; width: 100%; }
 }
 .lang a:hover { color: var(--on-sign); background: var(--sign-2); }
 .lang a[aria-current="true"] { background: var(--accent); color: var(--on-accent); }
-/* under 480px the theme switch moves into the menu sheet to make room */
+/* under 480px the theme switch lives in the menu sheet only, to make room */
 @media (max-width: 479px) { .signbtn--theme { display: none; } }
-.menu__theme { display: none; margin-top: var(--sp-4); width: 100%; }
-@media (max-width: 479px) { .menu__theme { display: inline-flex; } }
 
 /* the inline nav is for wide screens; everything narrower uses the menu sheet */
 .nav { display: none; }
@@ -206,16 +204,49 @@ main { padding-block: var(--sp-4) var(--sp-12); flex: 1 0 auto; width: 100%; }
 /* movement only: the sheet is never invisible while it waits for a frame */
 @keyframes sheet-in { from { transform: translateY(-10px); } to { transform: none; } }
 
-.menu { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
-.menu ul { list-style: none; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); overflow: hidden; }
-.menu li + li { border-top: 1px solid var(--line); }
-.menu a {
-  display: flex; align-items: center; min-height: 48px; padding: 2px var(--sp-3) 0;
-  color: var(--ink); font-weight: 600; text-decoration: none;
-  transition: background var(--t-fast) var(--ease);
+/* the menu: the brand and a way out, every section as a tile with its
+   pictogram in its line's colour, then the theme */
+.sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.sheet__title { font-weight: 800; letter-spacing: 0.01em; color: var(--ink); text-decoration: none; }
+.sheet__title em { font-style: normal; font-size: var(--text-sm); margin-left: 2px; padding: 3px 6px 1px; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); }
+.sheet__close { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; }
+.sheet__close:hover { background: var(--surface-2); color: var(--ink); }
+.tiles { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--sp-2); }
+.mtile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 4.75rem; padding: var(--sp-2) var(--sp-1) 6px; border-radius: var(--radius);
+  background: var(--surface-2); color: var(--ink); font-size: var(--text-sm); font-weight: 600; line-height: 1.2;
+  text-align: center; text-decoration: none; transition: background var(--t-fast) var(--ease);
 }
-.menu a:hover { background: var(--surface-2); }
-.menu a[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.mtile .icon { color: var(--lc); flex: none; }
+.mtile:hover { background: color-mix(in oklch, var(--surface-2) 80%, var(--line-strong)); }
+.mtile[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.mtile[aria-current="page"] .icon { color: inherit; }
+.mtile:focus-visible { outline-offset: -2px; }
+.themeseg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: var(--sp-4); padding: 3px; border-radius: var(--radius-md); background: var(--surface-2); }
+.themeseg button { min-height: 40px; padding-top: 2px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-2); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.themeseg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px oklch(0.2 0.03 258 / 0.18); }
+/* the language, as two positions; the phone's copy of the bar's switch */
+.langseg { display: none; }
+/* on a phone the menu is a bottom sheet: it rises from the edge the thumb
+   rests on, with a grab handle, and the tiles go three across */
+@media (max-width: 719px) {
+  .sheet--menu {
+    inset: auto 0 0 0; width: 100%; max-height: 86dvh;
+    padding: var(--sp-6) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+    border: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px oklch(0.15 0.02 258 / 0.3);
+  }
+  .sheet--menu::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line-strong); }
+  .sheet--menu:popover-open { animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .topbar .lang { display: none; }
+  .langseg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; margin-top: var(--sp-4); padding: 3px; border-radius: var(--radius-md); background: var(--surface-2); }
+  .langseg a { display: grid; place-items: center; min-height: 40px; padding-top: 2px; border-radius: var(--radius-sm); color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+  .langseg a[aria-current="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px oklch(0.2 0.03 258 / 0.18); }
+  .langseg + .themeseg { margin-top: var(--sp-2); }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet--menu:popover-open { animation: none; } }
 
 /* a line's name on a band of its own colour: the head of a menu group or a
    home-board panel */
@@ -622,3 +653,57 @@ a.mon:hover { border-color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- the phone dock --------------------------------------- */
+/* Detail pages on a phone: a bar on the bottom edge. Its ends step to the
+   neighbouring page; between them one tab per part of the page, and only the
+   picked part shows. A pill above it goes back to the list. None of it exists
+   from 720px up, where the page is one scroll. */
+.dock, .dockback { display: none; }
+@media (max-width: 719px) {
+  .dock {
+    --dock-h: 60px;
+    position: fixed; z-index: var(--z-sticky); left: 0; right: 0; bottom: 0;
+    display: flex; align-items: stretch; height: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--sp-1) env(safe-area-inset-bottom, 0px);
+    background: var(--sign); border-top: 1px solid var(--sign-line); color: var(--on-sign-2);
+  }
+  .dock__tab, .dock__turn {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 2px 0 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.6875rem; font-weight: 600; line-height: 1.15;
+    text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .dock__turn { flex: 0 0 3.25rem; }
+  /* tabs wait for the script: without it every part is already on the page */
+  .dock:not([data-wired]) .dock__tab { display: none; }
+  .dock__ic { display: grid; place-items: center; width: 3.25rem; height: 1.75rem; border-radius: 999px; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+  .dock__turn .icon { height: 1.75rem; }
+  .dock__l { max-width: 100%; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* you are here: the yellow sits behind the pictogram */
+  .dock__tab[aria-pressed="true"] { color: var(--on-sign); font-weight: 700; }
+  .dock__tab[aria-pressed="true"] .dock__ic { background: var(--accent); color: var(--on-accent); }
+  .dock__tab:active .dock__ic, .dock__turn:active { background: var(--sign-2); }
+  .dock__tab:focus-visible, .dock__turn:focus-visible { outline-offset: -3px; }
+  /* no tabs: the two ends share the bar and name where they go */
+  .dock--turns .dock__turn { flex: 1 1 0; flex-direction: row; gap: var(--sp-1); font-size: var(--text-sm); }
+  .dock--turns .dock__turn[rel="next"] { flex-direction: row-reverse; }
+
+  .dockback {
+    position: fixed; z-index: var(--z-sticky); left: var(--sp-3); bottom: calc(60px + env(safe-area-inset-bottom, 0px) + var(--sp-3));
+    display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 2px var(--sp-4) 0 var(--sp-2);
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-pop);
+    color: var(--ink); font-size: var(--text-sm); font-weight: 700; text-decoration: none;
+  }
+  .dockback--low { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--sp-4)); }
+  .dockback .icon { color: var(--line-c-hi); }
+  /* the pill and the bar do the crumb's and the stepper's jobs down here */
+  body:has(.dockback) .crumb, body:has(.dock__turn[href]) .page-head .stepper { display: none; }
+  /* room at the end of the page, so the bar and the pill never cover its last line */
+  body:has(.dock) main { padding-bottom: calc(var(--sp-6) + 60px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.dockback) main { padding-bottom: calc(var(--sp-6) + 60px + 40px + var(--sp-3) + env(safe-area-inset-bottom, 0px)); }
+  body:has(.dockback--low) main { padding-bottom: calc(var(--sp-8) + 40px + env(safe-area-inset-bottom, 0px)); }
+  [data-panel-off] { display: none !important; }
+  /* a part that has the screen to itself starts right under the title */
+  body:has(.dock[data-wired]) .block[data-panel]:not([data-panel="main"]) { margin-top: 0; }
+}
+
