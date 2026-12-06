@@ -4,41 +4,77 @@ export function getStaticPaths() { return langPaths(); }
 import Base from '../../../layouts/Base.astro';
 import PageHead from '../../../components/PageHead.astro';
 import Plate from '../../../components/Plate.astro';
-import { GYMS, href, slug, SPRITE } from '../../../lib/data.js';
+import { GYMS, gymArt, href, slug, SPRITE } from '../../../lib/data.js';
 ---
 <Base title={t('Gyms')} current="gyms" description={t('The five Gym Leaders of Zhery, their badges and their teams.')}>
   <PageHead title={t('Gyms')} note={t('Five Gyms, in level order.')} />
 
-  {/* the badge run in full: each gym is a stop, with its team and what the badge does */}
-  <ol class="track gyms">
-    {GYMS.map((g) => (
+  {/* one card per gym, read straight across: who, where, what the badge does,
+     and the team. Each stands apart with room around it; the card opens the gym. */}
+  <ol class="gyms">
+    {GYMS.map((g) => { const art = gymArt(g); return (
       <li>
-        <a class="track__stop" href={href(`gyms/${slug(g.city)}/`)}>
-          <span class="shield shield--lg track__no">{g.order}</span>
-          <span class="track__body gym">
-            <span class="gym__head">
-              <span class="track__name">{placeName(g.city)}</span>
-              <span class="plates">{g.types.map((ty) => <Plate type={ty} />)}</span>
-            </span>
-            <span class="track__meta"><b>{t(g.badge)}</b> · {t('Leader')} {g.leader} · {t('lv')} <span class="num">{g.levels}</span></span>
-            <span class="gym__team">
-              {g.team.map((m) => <span class="gym__mon"><img src={SPRITE(m.nat)} alt="" width="40" height="40" loading="lazy" decoding="async" /><span>{monName(m.name)}</span><span class="num">{m.level}</span></span>)}
-            </span>
-            <span class="track__meta gym__effect">{t(g.effect)}</span>
+        <a class="gymrow" href={href(`gyms/${slug(g.city)}/`)}>
+          <span class="shield shield--lg gymrow__no">{g.order}</span>
+          {art && <img class="gymrow__art" src={art.leader.src} width={art.leader.w} height={art.leader.h} alt={t('{leader} and their strongest Pokémon', { leader: g.leader })} loading="lazy" decoding="async" />}
+          <span class="gymrow__who">
+            <span class="gymrow__city">{placeName(g.city)}</span>
+            <span class="gymrow__meta">{t('Leader')} <b>{g.leader}</b> · {t('lv')} <span class="num">{g.levels}</span></span>
+            <span class="gymrow__tags"><span class="plates">{g.types.map((ty) => <Plate type={ty} />)}</span>{g.unlockShort && <span class="pill gymrow__lock">{t(g.unlockShort)}</span>}</span>
+          </span>
+          <span class="gymrow__badge">
+            {art && <img src={art.badge.src} width={art.badge.w} height={art.badge.h} alt="" loading="lazy" decoding="async" />}
+            <span><b>{t(g.badge)}</b><span class="gymrow__effect">{t(g.effect)}</span></span>
+          </span>
+          <span class="gymrow__team">
+            {g.team.map((m) => <span class="gymrow__mon"><img src={SPRITE(m.nat)} alt={monName(m.name)} title={monName(m.name)} width="40" height="40" loading="lazy" decoding="async" /><span class="num">{m.level}</span></span>)}
           </span>
         </a>
       </li>
-    ))}
+    ); })}
   </ol>
 
   <style>
-    .gyms { max-width: 52rem; }
-    .gym { gap: var(--sp-2); }
-    .gym__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
-    .gym__team { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
-    .gym__mon { display: grid; justify-items: center; font-size: var(--text-xs); color: var(--ink-2); line-height: 1.2; }
-    .gym__mon img { width: 40px; height: 40px; image-rendering: pixelated; }
-    .gym__mon .num { color: var(--ink-3); }
-    .gym__effect { color: var(--ink); }
+    .gyms { list-style: none; display: grid; gap: var(--sp-4); }
+    .gymrow {
+      display: grid; grid-template-columns: 2.5rem 9.5rem minmax(11rem, 1fr) minmax(13rem, 1.2fr) 13.75rem;
+      grid-template-areas: "no art who badge team";
+      align-items: center; gap: var(--sp-3) var(--sp-6); padding: var(--sp-6);
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      color: var(--ink); text-decoration: none;
+      transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+    }
+    .gymrow:hover { border-color: var(--ink-2); box-shadow: 0 0 0 1px var(--ink-2); }
+    .gymrow:hover .gymrow__city { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+    .gymrow__no { grid-area: no; justify-self: start; }
+    /* the leader beside their strongest Pokémon, standing straight on the row */
+    .gymrow__art { grid-area: art; justify-self: center; width: auto; height: 6.5rem; max-width: 100%; object-fit: contain; }
+    .gymrow__who { grid-area: who; display: grid; gap: var(--sp-2); justify-items: start; min-width: 0; }
+    .gymrow__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+    .gymrow__lock { --pill: var(--accent-ink); --pill-soft: var(--info-soft); }
+    .gymrow__city { font-size: var(--text-xl); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+    .gymrow__meta { font-size: var(--text-sm); color: var(--ink-2); }
+    /* the badge is shown once, small, beside what it does */
+    .gymrow__badge { grid-area: badge; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--sp-3); align-items: center; font-size: var(--text-sm); line-height: 1.45; min-width: 0; }
+    .gymrow__badge img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
+    .gymrow__badge b { display: block; font-size: var(--text-md); margin-bottom: 2px; }
+    .gymrow__effect { color: var(--ink-2); }
+    /* a fixed width, so every row's columns line up whether the team is four or five */
+    .gymrow__team { grid-area: team; display: flex; gap: var(--sp-1); }
+    .gymrow__mon { gap: 2px; }
+    .gymrow__mon { display: grid; justify-items: center; font-size: var(--text-xs); color: var(--ink-3); line-height: 1.1; }
+    .gymrow__mon img { width: 40px; height: 40px; image-rendering: pixelated; }
+    /* narrower: the team drops under the badge */
+    @media (max-width: 1039px) {
+      .gymrow { grid-template-columns: 2.5rem 8.5rem minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "no art who badge" "no art team team"; row-gap: var(--sp-4); }
+    }
+    /* phone: art and name side by side, then the badge, then the team */
+    @media (max-width: 719px) {
+      .gymrow { position: relative; grid-template-columns: 7rem minmax(0, 1fr); grid-template-areas: "art who" "badge badge" "team team"; gap: var(--sp-4); padding: var(--sp-6) var(--sp-4) var(--sp-4); }
+      .gymrow__no { position: absolute; top: var(--sp-3); left: var(--sp-3); z-index: 1; }
+      .gymrow__art { height: 5.5rem; margin-top: var(--sp-3); }
+      .gymrow__team { gap: var(--sp-2); }
+      .gymrow__city { font-size: var(--text-lg); }
+    }
   </style>
 </Base>

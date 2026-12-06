@@ -1,0 +1,97 @@
+---
+import { langPaths, t, placeName } from '../../lib/i18n.js';
+export function getStaticPaths() { return langPaths(); }
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import MonTile from '../../components/MonTile.astro';
+import { WILDAT, SPECIES_BY_NAME, href, placePath } from '../../lib/data.js';
+/* A service diagram: the places with Headbutt trees are the stations across
+   the top, each Pokémon is a line running under them, and it stops where it
+   falls out of a tree. */
+const HB = (g) => /Headbutt tree/.test(g.how);
+const spots = WILDAT.filter((w) => w.methods.some(HB)).map((w) => {
+  const mons = w.methods.filter(HB).flatMap((g) => g.mons);
+  return { place: w.place, no: /^Route (\d+)$/.exec(w.place)?.[1], levels: mons[0]?.levels, names: new Set(mons.map((m) => m.name)), mons };
+});
+const seen = new Map();
+for (const s of spots) for (const m of s.mons) if (!seen.has(m.name)) seen.set(m.name, m.nat);
+const reg = (n) => SPECIES_BY_NAME.get(n)?.reg || 9999;
+const rows = [...seen].map(([name, nat]) => {
+  const at = spots.map((s) => s.names.has(name));
+  return { name, nat, at, first: at.indexOf(true), last: at.lastIndexOf(true), n: at.filter(Boolean).length };
+}).sort((a, b) => b.n - a.n || a.first - b.first || reg(a.name) - reg(b.name));
+---
+<Base title={t('Headbutt trees')} current="headbutt" description={t('The Pokémon that fall out of trees you Headbutt in Pokémon Light Platinum DS, and where.')}>
+  <PageHead title={t('Headbutt trees')} note={t('Pokémon that fall out of trees you Headbutt, and the places they do.')} back={{ href: href('dex/'), label: 'Dex' }}>
+    <p class="count"><output>{rows.length}</output> Pokémon · <output>{spots.length}</output> {t('places')}</p>
+  </PageHead>
+
+  <table class="svc">
+    <thead>
+      <tr>
+        <th scope="col" class="svc__who">Pokémon</th>
+        {spots.map((s) => (
+          <th scope="col">
+            <a class="svc__stn" href={placePath(s.place)} title={placeName(s.place)}>
+              {s.no ? <><span class="svc__rt">{t('Route')}</span><span class="shield shield--lg">{s.no}</span></> : <span class="svc__rt">{placeName(s.place)}</span>}
+              {s.levels && <span class="svc__lv num"><span class="svc__lvp">{t('lv')} </span>{s.levels}</span>}
+            </a>
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th scope="row"><MonTile name={r.name} nat={r.nat} size={56} plates row /></th>
+          {spots.map((s, i) => (
+            <td class:list={[{ 'is-stop': r.at[i], 'is-thru': i > r.first && i < r.last, 'is-from': i === r.first && r.last > r.first, 'is-to': i === r.last && r.last > r.first }]}>
+              {r.at[i] ? <span class="svc__dot"><span class="sr">{placeName(s.place)}</span></span> : null}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <style>
+    .svc { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .svc th, .svc td { padding: 0; border-top: 1px solid var(--line); }
+    .svc thead th { position: sticky; top: var(--bar-h); z-index: 2; border-top: 0; border-bottom: 2px solid var(--ink); background: var(--surface); vertical-align: bottom; }
+    .svc thead th:first-child { border-top-left-radius: var(--radius); }
+    .svc thead th:last-child { border-top-right-radius: var(--radius); }
+    .svc tbody tr:first-child > * { border-top: 0; }
+    .svc__who { text-align: left; padding: var(--sp-3) var(--sp-4) !important; font-size: var(--text-sm); color: var(--ink-2); }
+    .svc__stn { display: grid; justify-items: center; gap: 3px; padding: var(--sp-3) var(--sp-1); color: var(--ink); text-decoration: none; }
+    .svc__stn:hover .shield { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .svc__rt { font-size: var(--text-xs); font-weight: 600; color: var(--ink-2); }
+    .svc__lv { font-size: var(--text-xs); font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+    .svc tbody th { text-align: left; padding: var(--sp-1) var(--sp-3); font-weight: 400; }
+    .svc tbody th :global(.tile) { width: 100%; }
+    .svc tbody tr:hover > * { background: var(--surface-2); }
+    .svc td { position: relative; width: 14%; min-width: 3rem; height: 4.25rem; text-align: center; }
+    /* the line: runs through a cell it passes, and half-way into the cells where it starts and ends */
+    .svc td.is-thru::before, .svc td.is-from::before, .svc td.is-to::before { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; background: var(--line-c-hi); left: 0; right: 0; }
+    .svc td.is-from::before { left: 50%; }
+    .svc td.is-to::before { right: 50%; }
+    .svc td.is-from.is-to::before { content: none; }
+    .svc__dot { position: relative; display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 4px solid var(--line-c-hi); vertical-align: middle; }
+    .svc tbody tr:hover .svc__dot { background: var(--accent); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 599px) {
+      /* on a phone the columns are fixed: a narrow one for the Pokémon, picture over name, and five equal stations */
+      .svc { table-layout: fixed; }
+      .svc__who { width: 5.5rem; padding: var(--sp-2) !important; }
+      .svc tbody th { padding: var(--sp-1) 2px; }
+      .svc tbody th :global(.tile) { --s: 40px !important; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; text-align: center; }
+      .svc tbody th :global(.tile__text) { justify-items: center; }
+      .svc tbody th :global(.plates) { display: none; }
+      .svc tbody th :global(.tile__name) { font-size: 0.8125rem; overflow-wrap: normal; }
+      .svc td { min-width: 0; width: auto; height: 4.25rem; }
+      .svc__stn { padding-inline: 0; }
+      .svc__rt, .svc__lvp { display: none; }
+      .svc__lv { font-size: 0.6875rem; }
+      .svc__dot { width: 16px; height: 16px; }
+    }
+  </style>
+</Base>

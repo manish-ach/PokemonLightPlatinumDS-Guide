@@ -89,6 +89,7 @@ const link = (name) => { const s = SPECIES_BY_NAME.get(name); return s ? spPath(
         )}
         {ph && <Note kind="info" title={t('{kind} — needs the Phenomenal medal', { kind: t(ph.kind) })}><p set:html={`${t(ph.note)} ${rich('Equip the <1>Phenomenal medal</1> first.', { 1: `<a href="${medal}">` })}`} /></Note>}
         {ob && <Note kind="info" title={t('Mass outbreak')}><p>{t("Outbreaks start once you've beaten the Groment City gym and played to the end of this version. Each day a message in the PDA announces one random Pokémon out in the overworld — {name} is one of them, at {place}.", { name: sp.name, place: placeName(ob.place) })}</p></Note>}
+        {aurora && <Note kind="info" title={t('Evolves under the Panotem aurora')}><p set:html={rich('The aurora is up on 59 fixed dates a year. Level up in the Panotem Islands on one of them, between 21:00 and 00:59. <1>See the dates</1>.', { 1: `<a href="${href('aurora/')}">` })} /></Note>}
         {aurora && <div class="aurora"><Shot src="SpecialLocations/AuroraBorealisPanotem.webp" title={t('The aurora borealis')} place={t('Island east of the Panotem Islands')} /></div>}
         {starter && !ph && <Note kind="info" title={t('Also appears in phenomena')}><p set:html={rich('With the <1>Phenomenal medal</1> on, {name} can turn up in phenomena — shaking grass, whirlpools in water and dust clouds in caves.', { 1: `<a href="${medal}">` }, { name: sp.name })} /></Note>}
       </section>

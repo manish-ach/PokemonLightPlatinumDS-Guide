@@ -325,6 +325,10 @@ for (const w of WILDAT) for (const g of w.methods) for (const m of g.mons) {
 export const SAFARI_MONS = new Set((WILD_BY_PLACE.get('Safari Zone')?.methods || []).flatMap((g) => g.mons.map((m) => m.name)));
 /* every species that drops out of a Headbutt tree somewhere */
 export const HEADBUTT_MONS = new Set(WILDAT.flatMap((w) => w.methods.filter((g) => g.how === 'Headbutt tree').flatMap((g) => g.mons.map((m) => m.name))));
+/* every species that comes to a Honey tree somewhere; in the Safari Zone the
+   method reads "Left side — Honey tree" */
+export const isHoney = (how) => /(^| — )Honey tree$/.test(how);
+export const HONEY_MONS = new Set(WILDAT.flatMap((w) => w.methods.filter((g) => isHoney(g.how)).flatMap((g) => g.mons.map((m) => m.name))));
 export const PHENOM = phenomena;
 export const PHENOM_BY_PLACE = new Map();
 export const PHENOM_BY_MON = new Map(PHENOM.map((p) => [p.name, p]));
@@ -338,6 +342,21 @@ for (const o of OUTBREAK) { if (!OUTBREAK_BY_PLACE.has(o.place)) OUTBREAK_BY_PLA
 export const SPINE = spine;
 export const GYMS = gymsRaw;
 export const GYM_AT = new Map(GYMS.map((g) => [g.city, g]));
+/* The badge and the leader as the game's badge case draws them: the leader
+   beside their strongest Pokémon. Cut from the trainer card, one pair per
+   gym, in public/pictures/Gyms. Sizes are the files' own, so nothing shifts. */
+const GYM_ART = {
+  'Inhore City':   { badge: [148, 151], leader: [242, 184] },
+  'Esmerald City': { badge: [150, 153], leader: [255, 201] },
+  'Seanport City': { badge: [107, 158], leader: [245, 191] },
+  'Dardusk City':  { badge: [147, 137], leader: [251, 191] },
+  'Groment City':  { badge: [147, 149], leader: [229, 193] },
+};
+export const gymArt = (g) => {
+  const a = GYM_ART[g.city]; if (!a) return null;
+  const file = (kind) => pic(`Gyms/${kind}-${slug(g.city)}.webp`);
+  return { badge: { src: file('badge'), w: a.badge[0], h: a.badge[1] }, leader: { src: file('leader'), w: a.leader[0], h: a.leader[1] } };
+};
 export const QUESTS = quests;
 export const MILEAGE = mileage;
 
@@ -495,15 +514,75 @@ export const TOWNS = REACHABLE.filter((p) => p.kind === 'City' || p.kind === 'To
 export const ROUTES_P = REACHABLE.filter((p) => p.kind === 'Route');
 export const OTHER_P = REACHABLE.filter((p) => !['City', 'Town', 'Route'].includes(p.kind));
 export const UNBUILT_P = PLACES.filter((p) => !p.built);
+/* ---------- the Panotem aurora ----------------------------------- */
+/* The dates the aurora is up, month by month: a fixed list of 59 that repeats
+   every year, read from the DS clock. 29 February is a sixtieth in leap years
+   and is drawn apart, so it is not in this list. */
+export const AURORA = {
+  place: 'Panotem Islands',
+  days: {
+    1: [3, 5, 7, 10, 11, 13, 14, 16, 19, 22, 25, 27, 30],
+    2: [2, 4, 8, 11, 17, 19, 24, 27],
+    3: [1, 4, 7, 9, 14, 21],
+    4: [3, 18],
+    5: [9, 30],
+    6: [24],
+    7: [21],
+    8: [15, 31],
+    9: [8, 17],
+    10: [2, 16, 21, 27, 30],
+    11: [2, 6, 9, 12, 15, 17, 21, 27, 30],
+    12: [3, 5, 10, 18, 21, 24, 28, 31],
+  },
+  /* levelling up there while it is up, between 21:00 and 00:59 */
+  evolves: [['Nosepass', 'Probopass'], ['Charjabug', 'Vikavolt']],
+};
+
+/* ---------- events: what happens in a place ----------------------- */
+/* The guide's events are its quests: errands, one-off gifts and the story
+   threads. Each says where it starts ("Museum, Groment City", "Route 405–407",
+   "Pantem Town → Pantem Cave"); an event belongs to every place that line
+   names. A building is counted with the city it stands in. */
+const EVENT_ALIAS = { 'Inhore University': 'Inhore City' };
+const placesNamedIn = (where) => {
+  const text = String(where || '').replace(/Route (\d+)[–-](\d+)/g, (m, a, b) =>
+    Array.from({ length: b - a + 1 }, (_, i) => `Route ${+a + i}`).join(', '));
+  const out = new Set();
+  for (const [alias, name] of Object.entries(EVENT_ALIAS)) if (text.includes(alias)) out.add(name);
+  for (const p of ALL_PLACES) {
+    const name = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text)) out.add(p.name);
+  }
+  return out;
+};
+export const EVENTS_BY_PLACE = new Map();
+for (const q of QUESTS) for (const name of placesNamedIn(q.where)) {
+  if (!EVENTS_BY_PLACE.has(name)) EVENTS_BY_PLACE.set(name, []);
+  EVENTS_BY_PLACE.get(name).push(q);
+}
+export const EVENTS_AT = (name) => EVENTS_BY_PLACE.get(name) || [];
+/* quests whose starting line names no place the guide lists; shown nowhere but the Quests page */
+export const EVENTS_UNPLACED = QUESTS.filter((q) => placesNamedIn(q.where).size === 0);
+
 export const hasContent = (p) => WILD_BY_PLACE.has(p.name) || GYM_AT.has(p.name)
-  || PHENOM_BY_PLACE.has(p.name) || OUTBREAK_BY_PLACE.has(p.name) || LOCATION_NOTES.has(p.name) || !!PLACE_SHOTS[p.name] || ITEMS_AT(p.name).length > 0;
+  || PHENOM_BY_PLACE.has(p.name) || OUTBREAK_BY_PLACE.has(p.name) || LOCATION_NOTES.has(p.name) || !!PLACE_SHOTS[p.name] || ITEMS_AT(p.name).length > 0
+  || EVENTS_BY_PLACE.has(p.name);
 export const LISTED = REACHABLE.filter(hasContent);
+/* The listed places in the four groups the guide files them under: the towns,
+   the routes, what the game calls a dungeon, and the open country (woods,
+   lakes, islands, parks). One list, read by the Places page for its tabs and
+   by the top bar for the Places menu. */
+export const PLACE_GROUPS = [
+  { id: 'towns', short: 'Cities', label: 'Cities & towns', places: TOWNS.filter(hasContent) },
+  { id: 'routes', short: 'Routes', label: 'Routes', places: ROUTES_P.filter(hasContent) },
+  { id: 'caves', short: 'Caves', label: 'Caves & dungeons', places: OTHER_P.filter((p) => p.kind === 'Dungeon' && hasContent(p)) },
+  { id: 'woods', short: 'Woods', label: 'Woods, water & islands', places: OTHER_P.filter((p) => p.kind !== 'Dungeon' && hasContent(p)) },
+].filter((g) => g.places.length > 0);
 
 /* ---------- gifts and trades ------------------------------------- */
 export const CARDS = [
   { title: 'Your contribution is very important', date: null, species: 'Beldum', shiny: true,
-    body: 'Your contribution in the development or promotion of Pokémon Light Platinum DS is essential for this game. As token of appreciation, please accept this Mystery Gift.',
-    note: 'A shiny Beldum — and it stays shiny through Metang and Metagross.' },
+    body: 'Your contribution in the development or promotion of Pokémon Light Platinum DS is essential for this game. As token of appreciation, please accept this Mystery Gift.' },
   { title: 'PokeHacking Online Club', date: null, species: 'Porygon',
     body: 'Welcome to the PokeHacking Online Club! You have successfully linked your Pokémon Light Platinum DS game to your PokeHacking account. Accept this PORYGON as a gift.' },
   { title: 'Heartfelt thank you!', date: 'April 2026', species: 'Shaymin', body: 'Thank you very much for playing Pokémon Light Platinum DS!' },
@@ -511,25 +590,23 @@ export const CARDS = [
     body: 'Raise the starter Pokémon of the Kalos region! Check the Pokémon on the GTS and get them all.',
     note: 'One of the three, at random — only one per player.' },
   { title: 'Secrets beneath the sand…', date: 'May 2026', species: 'Klink', body: 'This rare Pokémon has emerged from an ancient mechanism in the desert ruins.' },
-  { title: 'A secret map…', date: 'June 2026', species: 'Jirachi',
+  { title: 'A secret map…', date: 'June 2026', species: 'Jirachi', art: [{ item: 'OldSeaMap.png' }],
     body: 'Travel to Desire Island to encounter a very special Pokémon! Be sure to save your game after you pick up the Old Sea Map at a Poké Mart.' },
   { title: 'The Champions’ Dragonite', date: 'July 2026', species: 'Dragonite',
-    body: 'This Dragonite is celebrating! Accept this Pokémon as a commemoration of the Spain National Team’s victory in the 2026 FIFA World Cup.',
-    note: 'Dragonite is in the regional dex — this card is an extra way to get one.' },
+    body: 'This Dragonite is celebrating! Accept this Pokémon as a commemoration of the Spain National Team’s victory in the 2026 FIFA World Cup.' },
   { title: 'The hunt for Shiny Pokémon', date: 'August 2026', species: null,
     body: 'With the COLOR CATCHER MEDAL equipped, you will be more likely to encounter Shiny Pokémon during your adventure. These Pokémon are very valuable and rare to obtain!',
-    gives: 'The Color Catcher Medal.', medal: 'Color Catcher', note: 'A medal, not a Pokémon — equip it and shinies turn up more often while it is on.' },
+    gives: 'The Color Catcher Medal.', medal: 'Color Catcher', items: [{ name: 'Star Piece', sprite: 'star-piece', n: 2 }],
+    art: [{ sprite: 'star-piece' }, { medal: 'Color Catcher' }, { sprite: 'star-piece' }] },
   { title: 'A dragon egg…', date: 'September 2026', species: ['Dragonite', 'Salamence', 'Garchomp', 'Hydreigon', 'Goodra', 'Kommo-o'],
     body: 'This rare dragon egg has appeared in the depths of Mt. Shuem! What Pokémon will hatch from it?',
-    gives: 'An Egg from one of six Dragon lines:',
+    gives: 'An Egg from one of six Dragon lines:', art: [{ egg: true }],
     note: 'Which line you get is not fixed, so hatch it before you plan a team around it.' },
   { title: 'Trick or treat (I)', date: 'October 2026', species: 'Pumpkaboo', shiny: true,
-    body: 'Halloween is on its way! Time to get ready for the spookiest night of the year! Accept this special PUMPKABOO as a commemoration of this scary event.',
-    note: 'A shiny Pumpkaboo. Pumpkaboo is in the regional dex and in the wild — this card is a shiny one on top.' },
-  { title: 'Trick or treat (III)', date: 'October 2026', species: null,
+    body: 'Halloween is on its way! Time to get ready for the spookiest night of the year! Accept this special PUMPKABOO as a commemoration of this scary event.' },
+  { title: 'Trick or treat (III)', date: 'October 2026', species: null, art: [{ mon: 'Litwick' }, { mon: 'Pikachu' }, { mon: 'Litwick' }],
     body: 'Halloween is on its way! Time to get ready for the spookiest night of the year! Use this PDA Background as a memento of this special occasion.',
-    gives: 'A PDA background.',
-    note: 'The card’s art shows two Litwick and a Pikachu. The numbering implies a card (II); the guide has not seen it.' },
+    gives: 'A PDA background.' },
 ];
 export const TRADES = trades;
 export const TRADE_ITEMS = TRADES.filter((t) => t.item).length;

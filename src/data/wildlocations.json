@@ -277,23 +277,28 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "5–25"
      },
      {
       "name": "Sewaddle",
-      "nat": 540
+      "nat": 540,
+      "levels": "5–15"
      },
      {
       "name": "Swadloon",
-      "nat": 541
+      "nat": 541,
+      "levels": "20–25"
      },
      {
       "name": "Vespiquen",
-      "nat": 416
+      "nat": 416,
+      "levels": "25–30"
      },
      {
       "name": "Beautifly",
-      "nat": 267
+      "nat": 267,
+      "levels": "25–30"
      }
     ]
    },
@@ -525,15 +530,18 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "5–15"
      },
      {
       "name": "Ledyba",
-      "nat": 165
+      "nat": 165,
+      "levels": "5–15"
      },
      {
       "name": "Heracross",
-      "nat": 214
+      "nat": 214,
+      "levels": "5–15"
      }
     ]
    }
@@ -641,15 +649,18 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "5–15"
      },
      {
       "name": "Vespiquen",
-      "nat": 416
+      "nat": 416,
+      "levels": "20"
      },
      {
       "name": "Heracross",
-      "nat": 214
+      "nat": 214,
+      "levels": "5–15"
      }
     ]
    },
@@ -813,19 +824,23 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "5–15"
      },
      {
       "name": "Venonat",
-      "nat": 48
+      "nat": 48,
+      "levels": "5–15"
      },
      {
       "name": "Ledyba",
-      "nat": 165
+      "nat": 165,
+      "levels": "5–15"
      },
      {
       "name": "Heracross",
-      "nat": 214
+      "nat": 214,
+      "levels": "5–15"
      }
     ]
    },
@@ -1004,19 +1019,23 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "10–20"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "15–20"
      },
      {
       "name": "Beautifly",
-      "nat": 267
+      "nat": 267,
+      "levels": "15–20"
      },
      {
       "name": "Heracross",
-      "nat": 214
+      "nat": 214,
+      "levels": "15–20"
      }
     ]
    },
@@ -1472,27 +1491,33 @@
     "mons": [
      {
       "name": "Spritzee",
-      "nat": 682
+      "nat": 682,
+      "levels": "10–15"
      },
      {
       "name": "Swirlix",
-      "nat": 684
+      "nat": 684,
+      "levels": "10–20"
      },
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "15–20"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "15–20"
      },
      {
       "name": "Beautifly",
-      "nat": 267
+      "nat": 267,
+      "levels": "15–20"
      },
      {
       "name": "Heracross",
-      "nat": 214
+      "nat": 214,
+      "levels": "15–20"
      }
     ]
    },
@@ -1685,27 +1710,33 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "15–25"
      },
      {
       "name": "Cutiefly",
-      "nat": 742
+      "nat": 742,
+      "levels": "15–25"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "20–25"
      },
      {
       "name": "Beautifly",
-      "nat": 267
+      "nat": 267,
+      "levels": "20–25"
      },
      {
       "name": "Ledyba",
-      "nat": 165
+      "nat": 165,
+      "levels": "20–25"
      },
      {
       "name": "Heracross",
-      "nat": 214
+      "nat": 214,
+      "levels": "20–25"
      }
     ]
    },
@@ -2221,27 +2252,33 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "20–30"
      },
      {
       "name": "Wurmple",
-      "nat": 265
+      "nat": 265,
+      "levels": "20–25"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "25–30"
      },
      {
       "name": "Beautifly",
-      "nat": 267
+      "nat": 267,
+      "levels": "25–30"
      },
      {
       "name": "Ledyba",
-      "nat": 165
+      "nat": 165,
+      "levels": "25–30"
      },
      {
       "name": "Masquerain",
-      "nat": 284
+      "nat": 284,
+      "levels": "25–30"
      }
     ]
    },
@@ -2400,27 +2437,33 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "20–25"
      },
      {
       "name": "Spinarak",
-      "nat": 167
+      "nat": 167,
+      "levels": "20–30"
      },
      {
       "name": "Surskit",
-      "nat": 283
+      "nat": 283,
+      "levels": "25–30"
      },
      {
       "name": "Masquerain",
-      "nat": 284
+      "nat": 284,
+      "levels": "25–30"
      },
      {
       "name": "Beedrill",
-      "nat": 15
+      "nat": 15,
+      "levels": "25–30"
      },
      {
       "name": "Dustox",
-      "nat": 269
+      "nat": 269,
+      "levels": "25–30"
      }
     ]
    },
@@ -2776,27 +2819,33 @@
     "mons": [
      {
       "name": "Venonat",
-      "nat": 48
+      "nat": 48,
+      "levels": "20–30"
      },
      {
       "name": "Ariados",
-      "nat": 168
+      "nat": 168,
+      "levels": "20–30"
      },
      {
       "name": "Beedrill",
-      "nat": 15
+      "nat": 15,
+      "levels": "30–35"
      },
      {
       "name": "Dustox",
-      "nat": 269
+      "nat": 269,
+      "levels": "30–35"
      },
      {
       "name": "Karrablast",
-      "nat": 588
+      "nat": 588,
+      "levels": "30–35"
      },
      {
       "name": "Shelmet",
-      "nat": 616
+      "nat": 616,
+      "levels": "30–35"
      }
     ]
    },
@@ -2983,31 +3032,38 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "20–30"
      },
      {
       "name": "Yanma",
-      "nat": 193
+      "nat": 193,
+      "levels": "20–30"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "30–35"
      },
      {
       "name": "Beautifly",
-      "nat": 267
+      "nat": 267,
+      "levels": "30–35"
      },
      {
       "name": "Volbeat",
-      "nat": 313
+      "nat": 313,
+      "levels": "30–35"
      },
      {
       "name": "Illumise",
-      "nat": 314
+      "nat": 314,
+      "levels": "30–35"
      },
      {
       "name": "Munchlax",
-      "nat": 446
+      "nat": 446,
+      "levels": "30–35"
      }
     ]
    },
@@ -3104,27 +3160,33 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "20–30"
      },
      {
       "name": "Ledyba",
-      "nat": 165
+      "nat": 165,
+      "levels": "20–30"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "30–35"
      },
      {
       "name": "Beautifly",
-      "nat": 267
+      "nat": 267,
+      "levels": "30–35"
      },
      {
       "name": "Vespiquen",
-      "nat": 416
+      "nat": 416,
+      "levels": "30–35"
      },
      {
       "name": "Ledian",
-      "nat": 166
+      "nat": 166,
+      "levels": "30–35"
      }
     ]
    },
@@ -3380,19 +3442,23 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "25–30"
      },
      {
       "name": "Surskit",
-      "nat": 283
+      "nat": 283,
+      "levels": "30–35"
      },
      {
       "name": "Masquerain",
-      "nat": 284
+      "nat": 284,
+      "levels": "30–35"
      },
      {
       "name": "Shuckle",
-      "nat": 213
+      "nat": 213,
+      "levels": "30–35"
      }
     ]
    },
@@ -3879,27 +3945,33 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "5–20"
      },
      {
       "name": "Bounsweet",
-      "nat": 761
+      "nat": 761,
+      "levels": "5–20"
      },
      {
       "name": "Metapod",
-      "nat": 11
+      "nat": 11,
+      "levels": "10–15"
      },
      {
       "name": "Kakuna",
-      "nat": 14
+      "nat": 14,
+      "levels": "10–15"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "10–20"
      },
      {
       "name": "Beedrill",
-      "nat": 15
+      "nat": 15,
+      "levels": "10–20"
      }
     ]
    },
@@ -3953,23 +4025,28 @@
     "mons": [
      {
       "name": "Spritzee",
-      "nat": 682
+      "nat": 682,
+      "levels": "5–15"
      },
      {
       "name": "Swirlix",
-      "nat": 684
+      "nat": 684,
+      "levels": "5–15"
      },
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "5–20"
      },
      {
       "name": "Hoppip",
-      "nat": 187
+      "nat": 187,
+      "levels": "5–20"
      },
      {
       "name": "Heracross",
-      "nat": 214
+      "nat": 214,
+      "levels": "10–20"
      }
     ]
    },
@@ -4110,27 +4187,33 @@
     "mons": [
      {
       "name": "Combee",
-      "nat": 415
+      "nat": 415,
+      "levels": "5–20"
      },
      {
       "name": "Cutiefly",
-      "nat": 742
+      "nat": 742,
+      "levels": "5–20"
      },
      {
       "name": "Metapod",
-      "nat": 11
+      "nat": 11,
+      "levels": "10–15"
      },
      {
       "name": "Kakuna",
-      "nat": 14
+      "nat": 14,
+      "levels": "10–15"
      },
      {
       "name": "Butterfree",
-      "nat": 12
+      "nat": 12,
+      "levels": "10–20"
      },
      {
       "name": "Beedrill",
-      "nat": 15
+      "nat": 15,
+      "levels": "10–20"
      }
     ]
    },
@@ -4139,6 +4222,21 @@
     "mons": [
      {
       "name": "Caballo Homosexual De Las Montañas"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "place": "Desire Island",
+  "static": true,
+  "methods": [
+   {
+    "how": "Static encounter",
+    "mons": [
+     {
+      "name": "Jirachi",
+      "nat": 385
      }
     ]
    }

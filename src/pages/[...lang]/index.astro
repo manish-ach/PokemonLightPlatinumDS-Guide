@@ -4,7 +4,7 @@ export function getStaticPaths() { return langPaths(); }
 import Base from '../../layouts/Base.astro';
 import Plate from '../../components/Plate.astro';
 import { LINES } from '../../lib/nav.js';
-import { href, pic, dim, GYMS, REACHABLE, WILDAT, ALLSPECIES, ITEMS, MEDALS, QUESTS, CARDS, TRADES, slug, SPRITE } from '../../lib/data.js';
+import { href, pic, dim, GYMS, REACHABLE, WILDAT, ALLSPECIES, ITEMS, MEDALS, QUESTS, CARDS, TRADES, slug, SPRITE, NONDEX, OUTBREAK, HEADBUTT_MONS, HONEY_MONS, SAFARI_MONS } from '../../lib/data.js';
 const [ww, wh] = dim('TownMap/west.png');
 const [ew, eh] = dim('TownMap/east.png');
 const routes = REACHABLE.filter((p) => p.kind === 'Route').length;
@@ -15,7 +15,8 @@ const sprites = recent.flatMap((w) => w.methods[0].mons.slice(0, 3)).slice(0, 8)
 /* a stop is named by the city alone: "Inhore", "Melífera" */
 const stopName = (city) => placeName(city).replace(/ (City|Town)$/, '').replace(/^(Ciudad|Pueblo) /, '');
 const COUNT = { places: REACHABLE.length, gyms: GYMS.length, dex: ALLSPECIES.length, trades: TRADES.length,
-  gifts: CARDS.length, items: ITEMS.length, medals: MEDALS.length, quests: QUESTS.length };
+  gifts: CARDS.length, items: ITEMS.length, medals: MEDALS.length, quests: QUESTS.length,
+  headbutt: HEADBUTT_MONS.size, honey: HONEY_MONS.size, safari: SAFARI_MONS.size, outbreaks: OUTBREAK.length, nondex: NONDEX.length };
 ---
 <Base title={t('Guide')} current="home" description={t('Where everything is in Pokémon Light Platinum DS — places, Pokémon, items, medals, the Sun Palace puzzle.')}>
   <div class="home">
@@ -56,10 +57,10 @@ const COUNT = { places: REACHABLE.length, gyms: GYMS.length, dex: ALLSPECIES.len
             <ul>
               {l.sections.map((s) => (
                 <li>
-                  <a class="row" href={href(s.path)}>
+                  <a class:list={['row', { 'row--minor': s.minor }]} href={href(s.path)}>
                     <span class="row__name">{t(s.label)}</span>
                     {COUNT[s.key] != null && <span class="row__n num">{COUNT[s.key]}</span>}
-                    <span class="row__meta">{t(s.blurb)}</span>
+                    {s.blurb && <span class="row__meta">{t(s.blurb)}</span>}
                     {s.key === 'places' && (
                       <span class="row__extra">
                         <span class="strip">{sprites.map((m) => <img src={SPRITE(m.nat)} alt="" width="32" height="32" loading="lazy" />)}</span>
@@ -119,6 +120,9 @@ const COUNT = { places: REACHABLE.length, gyms: GYMS.length, dex: ALLSPECIES.len
     .row:hover { background: var(--surface-2); }
     .row:hover .row__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
     .row:focus-visible { border-radius: 0; outline-offset: -2px; box-shadow: inset 0 0 0 5px var(--accent); }
+    /* a view of a bigger section: one slim line, name and count */
+    .row--minor { min-height: 44px; padding-block: var(--sp-2); align-items: center; }
+    .row--minor .row__name { font-size: var(--text-md); font-weight: 600; letter-spacing: 0; }
     .row__name { font-weight: 800; font-size: var(--text-lg); line-height: 1.2; letter-spacing: -0.01em; }
     .row__n { font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
     .row__meta { grid-column: 1 / -1; font-size: var(--text-sm); color: var(--ink-2); }

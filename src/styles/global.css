@@ -129,14 +129,68 @@ main { padding-block: var(--sp-4) var(--sp-12); flex: 1 0 auto; width: 100%; }
   content: ""; width: 10px; height: 10px; border-radius: 2px; flex: none; margin-right: var(--sp-1);
   background: color-mix(in oklch, var(--lc) 62%, white);
 }
-.nav a {
-  display: inline-flex; align-items: center; min-height: 36px; padding: 2px 10px 0;
+.nav a, .nav__trigger {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 2px 8px 0;
   color: var(--on-sign-2); text-decoration: none; font-size: var(--text-sm); font-weight: 600;
   border-radius: var(--radius-sm); white-space: nowrap;
   transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
 }
-.nav a:hover { color: var(--on-sign); background: var(--sign-2); }
-.nav a[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.nav a:hover, .nav__trigger:hover, .nav__item:hover > .nav__trigger, .nav__item:has(:focus-visible) > .nav__trigger { color: var(--on-sign); background: var(--sign-2); }
+.nav a[aria-current="page"], .nav__trigger.is-current, .nav__item:hover > .nav__trigger.is-current, .nav__item:has(:focus-visible) > .nav__trigger.is-current { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.nav__trigger { border: 0; background: transparent; cursor: default; font-family: inherit; }
+
+/* Spanish labels are too long for the page's column even on a wide screen,
+   so the Spanish bar is allowed to run wider than the content beneath it */
+@media (min-width: 1400px) { :lang(es) .topbar .wrap { max-width: 1440px; } }
+
+/* a section with parts shows a small triangle and drops a menu of them when
+   the pointer is over it or the keyboard is inside it */
+.nav__item { position: relative; }
+.nav__tri {
+  width: 0; height: 0; margin: 0 0 2px 5px; flex: none;
+  border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor;
+  transition: transform var(--t-fast) var(--ease);
+}
+.nav__item:hover .nav__tri, .nav__item:has(:focus-visible) .nav__tri { transform: rotate(180deg); }
+.nav__sub {
+  display: none; position: absolute; z-index: var(--z-dropdown); left: 0; top: calc(100% + 14px);
+  min-width: 13.5rem; padding: var(--sp-1); list-style: none;
+  background: var(--sign); border: 1px solid var(--sign-line); border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius); box-shadow: var(--shadow-pop);
+}
+/* the gap between the link and its menu is bridged, so the pointer can cross it */
+.nav__sub::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; }
+/* open while the pointer is over the item or its menu, or while the keyboard is
+   in it. A mouse click leaves focus behind but must not pin the menu open, so
+   only keyboard focus (:focus-visible) counts. */
+.nav__item:hover > .nav__sub, .nav__item:has(:focus-visible) > .nav__sub { display: block; }
+.nav__sub a { display: flex; gap: var(--sp-2); min-height: 40px; padding: 2px var(--sp-3) 0; color: var(--on-sign); font-weight: 600; }
+.nav__sub a:hover { background: var(--sign-2); }
+.nav__sub a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+/* the overview comes first, set apart from the parts by a rule */
+.nav__sub .nav__all { font-weight: 700; }
+.nav__sep { height: 1px; margin: var(--sp-1) var(--sp-2); background: var(--sign-line); }
+.nav__sub .shield { background: var(--on-sign); border-color: var(--on-sign); color: var(--sign); }
+/* A part with pages under it carries a chevron and flies a second menu out
+   beside the first, level with its top: Places > Caves & dungeons > the caves.
+   The row is still a link to the part itself. */
+.nav__chev {
+  width: 0; height: 0; flex: none; margin-left: auto; align-self: center;
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 5px solid currentColor; opacity: 0.75;
+}
+.nav__sub .has-fly > a { gap: var(--sp-4); }
+.nav__sub .has-fly:hover > a, .nav__sub .has-fly:has(:focus-visible) > a { background: var(--sign-2); }
+.nav__fly {
+  position: absolute; left: 100%; top: 0; min-width: 13.5rem; max-height: calc(100vh - var(--bar-h) - var(--sp-4)); overflow-y: auto;
+  padding: var(--sp-1); list-style: none;
+  background: var(--sign); border: 1px solid var(--sign-line); border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius); box-shadow: var(--shadow-pop);
+  /* it waits a moment before closing and before opening, so the pointer can cut
+     the corner across the next row on its way over without losing the menu */
+  visibility: hidden; transition: visibility 0s linear 0.2s;
+}
+.nav__sub .has-fly:hover > .nav__fly, .nav__sub .has-fly:has(:focus-visible) > .nav__fly { visibility: visible; z-index: 1; transition-delay: 0.1s; }
+.nav__fly a { min-height: 36px; justify-content: space-between; gap: var(--sp-4); }
 
 /* ---------- sheets: the menu and search, dropped from the bar ----- */
 .sheet {

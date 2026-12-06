@@ -1,39 +1,73 @@
 ---
-import { withLangs, t, placeName } from '../../../lib/i18n.js';
+import { withLangs, t, rich, placeName } from '../../../lib/i18n.js';
 import Base from '../../../layouts/Base.astro';
 import PageHead from '../../../components/PageHead.astro';
 import Plate from '../../../components/Plate.astro';
-import Team from '../../../components/Team.astro';
-import { GYMS, href, slug, placePath, PLACES } from '../../../lib/data.js';
+import Lineup from '../../../components/Lineup.astro';
+import Stepper from '../../../components/Stepper.astro';
+import Note from '../../../components/Note.astro';
+import { GYMS, gymArt, href, slug, placePath, PLACES } from '../../../lib/data.js';
 
 export function getStaticPaths() {
   return withLangs(GYMS.map((g) => ({ params: { slug: slug(g.city) }, props: { gym: g } })));
 }
 const { gym } = Astro.props;
 const cityBuilt = PLACES.some((p) => p.name === gym.city && p.built);
+const art = gymArt(gym);
+/* the gyms before and after this one on the badge run */
+const i = GYMS.indexOf(gym);
+const side = (g) => g ? { href: href(`gyms/${slug(g.city)}/`), name: placeName(g.city), num: String(g.order) } : { href: href('gyms/'), name: t('All gyms') };
+const title = t('{city} Gym', { city: placeName(gym.city) });
 ---
-<Base title={t('{city} Gym', { city: placeName(gym.city) })} current="gyms" description={t('Leader {leader} of {city}: badge, team and rematches.', { leader: gym.leader, city: placeName(gym.city) })}>
-  <PageHead title={t('{city} Gym', { city: placeName(gym.city) })} back={{ href: href('gyms/'), label: t('Gyms') }}>
+<Base title={title} current="gyms" description={t('Leader {leader} of {city}: badge, team and rematches.', { leader: gym.leader, city: placeName(gym.city) })}>
+  <PageHead title={title} back={{ href: href('gyms/'), label: t('Gyms') }}>
     <span class="plates">{gym.types.map((ty) => <Plate type={ty} />)}</span>
+    <Stepper label={t('Neighbouring gyms on the badge run')} prev={side(GYMS[i - 1])} next={side(GYMS[i + 1])} />
   </PageHead>
 
-  <dl class="kv facts">
-    <div><dt>{t('Leader')}</dt><dd>{gym.leader} · {t('badge')} <span class="shield">{gym.order}</span> {t('of')} {GYMS.length}</dd></div>
-    <div><dt>{t('Badge')}</dt><dd><b>{t(gym.badge)}</b> — {t(gym.effect)}</dd></div>
-    <div><dt>{t('Levels')}</dt><dd class="num">{gym.levels}</dd></div>
-    {cityBuilt && <div><dt>{t('City')}</dt><dd><a href={placePath(gym.city)}>{placeName(gym.city)}</a></dd></div>}
-  </dl>
+  {/* the leader's card: the pair, then the facts. The badge appears once, beside its name. */}
+  <div class="leader">
+    {art && <img class="leader__pair" src={art.leader.src} width={art.leader.w} height={art.leader.h} alt={t('{leader} and their strongest Pokémon', { leader: gym.leader })} decoding="async" />}
+    <dl class="kv facts leader__facts">
+      <div><dt>{t('Leader')}</dt><dd>{gym.leader} · {t('badge')} <span class="shield">{gym.order}</span> {t('of')} {GYMS.length}</dd></div>
+      <div><dt>{t('Badge')}</dt><dd>{art && <img class="leader__badge" src={art.badge.src} width={art.badge.w} height={art.badge.h} alt="" decoding="async" />}<span><b>{t(gym.badge)}</b> — {t(gym.effect)}</span></dd></div>
+      <div><dt>{t('Levels')}</dt><dd class="num">{gym.levels}</dd></div>
+      {cityBuilt && <div><dt>{t('City')}</dt><dd><a href={placePath(gym.city)}>{placeName(gym.city)}</a></dd></div>}
+    </dl>
+  </div>
+
+  {gym.unlock && (
+    <div class="unlock">
+      <Note kind="info" title={t(gym.unlockShort)}>
+        <p set:html={rich(gym.unlock, Object.fromEntries((gym.unlockLinks || []).map((to, n) => [n + 1, `<a href="${href(to)}">`])))} />
+      </Note>
+    </div>
+  )}
 
   <section class="block">
-    <h2>{t('The team')}</h2>
-    <Team team={gym.team} />
+    <h2>{t('The team')} <span class="small muted num">{gym.team.length}</span></h2>
+    <Lineup team={gym.team} />
   </section>
 
-  {gym.rematch.map((r, i) => (
+  {gym.rematch.map((r, n) => (
     <section class="block">
-      <h2>{t('Rematch {n}', { n: i + 1 })} <span class="small muted num">{t('lv')} {r.levels}</span></h2>
-      <Team team={r.team} />
+      <h2>{t('Rematch {n}', { n: n + 1 })} <span class="small muted num">{t('lv')} {r.levels}</span></h2>
+      <Lineup team={r.team} />
     </section>
   ))}
 
+  <style>
+    /* one light panel: the pair on the left, the facts filling the rest */
+    .leader { display: grid; gap: var(--sp-4) var(--sp-8); align-items: center; padding: var(--sp-4) var(--sp-6); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    @media (min-width: 720px) { .leader { grid-template-columns: auto minmax(0, 1fr); } }
+    .leader__pair { width: auto; height: 8.5rem; max-width: 100%; object-fit: contain; justify-self: center; }
+    .leader__facts { margin-bottom: 0; }
+    .unlock { margin-top: var(--sp-4); }
+    .unlock :global(.note) { max-width: none; }
+    .unlock :global(.note p) { font-size: var(--text-md); max-width: var(--measure); }
+    .leader__badge { width: 2rem; height: 2rem; object-fit: contain; flex: none; }
+    /* the badge stays beside its name, even when the sentence wraps */
+    .leader__badge + span { flex: 1 1 0; min-width: 0; }
+    @media (max-width: 719px) { .leader { padding: var(--sp-4); } .leader__pair { height: 7rem; } }
+  </style>
 </Base>

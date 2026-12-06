@@ -1194,7 +1194,7 @@
   "from": "Nosepass",
   "toNat": 476,
   "to": "Probopass",
-  "how": "Level up on the island east of the Panotem Islands during the aurora borealis, which depends on the real-world time"
+  "how": "Level up in the Panotem Islands while the aurora is up, between 21:00 and 00:59"
  },
  {
   "fromNat": 300,
@@ -2552,7 +2552,7 @@
   "from": "Charjabug",
   "toNat": 738,
   "to": "Vikavolt",
-  "how": "Level up on the island east of the Panotem Islands during the aurora borealis, which depends on the real-world time"
+  "how": "Level up in the Panotem Islands while the aurora is up, between 21:00 and 00:59"
  },
  {
   "fromNat": 739,

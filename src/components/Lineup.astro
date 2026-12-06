@@ -1,0 +1,36 @@
+---
+/* A trainer's party as a line-up: one cell per Pokémon, with its sprite, level,
+   types and the moves it carries. Replaces a table: a party is recognised by
+   its sprites first. */
+import Plate from './Plate.astro';
+import { SPRITE, SPECIES_BY_NAME, spPath } from '../lib/data.js';
+import { t, moveName, monName } from '../lib/i18n.js';
+interface Props { team: { name: string; nat?: number; level: number; moves: string[] }[]; }
+const { team } = Astro.props;
+---
+<ul class="cells lineup">
+  {team.map((m) => { const sp = SPECIES_BY_NAME.get(m.name); const nat = m.nat || sp?.nat; return (
+    <li class="cell member">
+      <span class="member__lv"><span class="member__lvk">{t('Lv')}</span><span class="shield">{m.level}</span></span>
+      {nat ? <img class="member__img" src={SPRITE(nat)} alt="" width="96" height="96" loading="lazy" decoding="async" /> : null}
+      {sp ? <a class="member__name" href={spPath(sp)}>{monName(m.name)}</a> : <span class="member__name">{monName(m.name)}</span>}
+      {sp && <span class="plates member__plates">{sp.types.map((ty) => <Plate type={ty} />)}</span>}
+      {m.moves.length > 0 && <ul class="member__moves">{m.moves.map((mv) => <li>{moveName(mv)}</li>)}</ul>}
+    </li>
+  ); })}
+</ul>
+
+<style>
+  .lineup { list-style: none; --cell: 190px; }
+  .member { padding: var(--sp-4) var(--sp-3) var(--sp-3); gap: var(--sp-2); }
+  .member__lv { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: var(--sp-1); }
+  .member__lvk { font: 700 var(--text-xs) var(--mono); color: var(--ink-3); }
+  .member__img { width: 96px; height: 96px; image-rendering: pixelated; }
+  .member__name { font-weight: 700; color: var(--ink); text-decoration-color: var(--line-strong); }
+  .member__name:hover { text-decoration-color: currentColor; }
+  .member__plates { justify-content: center; }
+  /* the moves: a small ruled box, two to a row */
+  .member__moves { list-style: none; width: 100%; margin-top: var(--sp-1); display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; font-size: var(--text-xs); color: var(--ink-2); }
+  .member__moves li { padding: 5px 4px 3px; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); line-height: 1.25; overflow-wrap: anywhere; }
+  @media (max-width: 479px) { .member__img { width: 80px; height: 80px; } }
+</style>

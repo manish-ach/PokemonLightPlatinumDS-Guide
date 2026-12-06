@@ -1,0 +1,65 @@
+---
+import { langPaths, t, placeName } from '../../lib/i18n.js';
+export function getStaticPaths() { return langPaths(); }
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import MonTile from '../../components/MonTile.astro';
+import { WILD_BY_PLACE, PLACE_EXTRA, href, placePath, slug } from '../../lib/data.js';
+/* The Safari Zone as it is walked: one panel per area, and in it one row per
+   kind of ground, with what lives there. A method reads "Left side — Grass". */
+const zone = WILD_BY_PLACE.get('Safari Zone');
+const areas = [];
+const all = new Set();
+for (const g of zone?.methods || []) {
+  const [area, kind] = g.how.includes(' — ') ? g.how.split(' — ') : [g.how, ''];
+  let a = areas.find((x) => x.name === area);
+  if (!a) areas.push(a = { name: area, kinds: [], names: new Set() });
+  a.kinds.push({ kind, mons: g.mons });
+  for (const m of g.mons) { a.names.add(m.name); all.add(m.name); }
+}
+---
+<Base title={placeName('Safari Zone')} current="safari" description={t('Every Pokémon in the Safari Zone of Pokémon Light Platinum DS, and the area each keeps to.')}>
+  <PageHead title={placeName('Safari Zone')} note={t(PLACE_EXTRA['Safari Zone'])} back={{ href: href('dex/'), label: 'Dex' }}>
+    <p class="count"><output>{all.size}</output> Pokémon · <output>{areas.length}</output> {t('areas')}</p>
+    <a class="btn btn--quiet btn--sm" href={placePath('Safari Zone')}>{t('The place page')}</a>
+  </PageHead>
+
+  <nav class="zonejump" aria-label={t('Areas')}>
+    {areas.map((a) => <a class="chip" href={`#${slug(a.name) || 'unknown'}`}>{t(a.name)} <span class="num">{a.names.size}</span></a>)}
+  </nav>
+
+  <div class="zones">
+    {areas.map((a) => (
+      <section class="zone" id={slug(a.name) || 'unknown'}>
+        <h2 class="zone__head">{t(a.name)} <span class="zone__n num">{a.names.size}</span></h2>
+        {a.kinds.map((k) => (
+          <div class="zone__row">
+            <h3 class="zone__kind">{k.kind ? t(k.kind) : t('Wild')}</h3>
+            <div class="zone__mons">
+              {k.mons.map((m) => <MonTile name={m.name} nat={m.nat} size={64} />)}
+            </div>
+          </div>
+        ))}
+      </section>
+    ))}
+  </div>
+
+  <style>
+    .zonejump { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+    .zonejump .num { color: var(--ink-3); font-size: var(--text-xs); margin-left: 2px; }
+    .zones { display: grid; gap: var(--sp-4); }
+    .zone { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; scroll-margin-top: calc(var(--bar-h) + var(--sp-3)); }
+    /* the area's name on a band in the page's line colour, like a platform sign */
+    .zone__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4) calc(var(--sp-2) - 2px); background: var(--line-c); color: #fff; font-size: var(--text-md); letter-spacing: 0.01em; }
+    .zone__n { font-size: var(--text-sm); font-weight: 500; opacity: 0.9; }
+    .zone__row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: stretch; }
+    .zone__row + .zone__row { border-top: 1px solid var(--line); }
+    .zone__kind { display: flex; align-items: center; padding: var(--sp-3) var(--sp-4); background: var(--surface-2); border-right: 1px solid var(--line); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+    .zone__mons { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); }
+    @media (max-width: 599px) {
+      .zone__row { grid-template-columns: minmax(0, 1fr); }
+      .zone__kind { padding: var(--sp-1) var(--sp-3); border-right: 0; border-bottom: 1px solid var(--line); }
+      .zone__mons { grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); padding: var(--sp-2); }
+    }
+  </style>
+</Base>

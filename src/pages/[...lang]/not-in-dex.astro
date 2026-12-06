@@ -1,0 +1,78 @@
+---
+import { langPaths, t } from '../../lib/i18n.js';
+export function getStaticPaths() { return langPaths(); }
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import MonTile from '../../components/MonTile.astro';
+import { NONDEX, ACQ, EGG_BASES, href } from '../../lib/data.js';
+/* The species you can own that the regional dex has no number for, a family
+   to a row: the line drawn left to right with what each step takes, and
+   beside it how the first of them is got. */
+const lines = [];
+for (const s of NONDEX) {
+  let l = lines.find((x) => x.key === (s.line || s.name));
+  if (!l) lines.push(l = { key: s.line || s.name, mons: [] });
+  l.mons.push(s);
+}
+for (const l of lines) {
+  l.mons.sort((a, b) => (a.stage || 0) - (b.stage || 0));
+  const first = l.mons[0]; const acq = ACQ.get(first.name);
+  /* the six Dragon lines hatch from the Egg on the “A dragon egg…” Wonder Card */
+  const egg = EGG_BASES.has(first.name);
+  l.method = acq?.method || (egg ? 'Mystery Gift — “A dragon egg…”' : '');
+  l.location = acq?.location || (egg ? 'Hatches from the Egg found in the depths of Mt. Shuem — one of six Dragon lines, at random.' : '');
+  l.gift = egg || /^Mystery Gift/.test(l.method);
+  l.shiny = l.mons.every((m) => m.shiny);
+}
+---
+<Base title={t('Not in the dex')} current="nondex" description={t('The Pokémon you can get in Pokémon Light Platinum DS that the regional dex does not list.')}>
+  <PageHead title={t('Not in the dex')} note={t('Pokémon you can own that the regional dex has no number for, and how each is got.')} back={{ href: href('dex/'), label: 'Dex' }}>
+    <p class="count"><output>{NONDEX.length}</output> Pokémon · <output>{lines.length}</output> {t('families')}</p>
+  </PageHead>
+
+  <ul class="ledger fams">
+    {lines.map((l) => (
+      <li class="fam">
+        <ol class="fam__line">
+          {l.mons.map((m, i) => (
+            <li class="fam__stop">
+              {i > 0 && <span class="fam__step"><span>{m.evolveHow ? t(m.evolveHow) : ''}</span></span>}
+              <MonTile name={m.name} nat={m.nat} shiny={m.shiny} size={72} />
+            </li>
+          ))}
+        </ol>
+        <div class="fam__how">
+          {l.shiny && <span class="pill">{t('Shiny')}</span>}
+          {l.method && <p class="fam__method">{l.gift ? <a href={href('gifts/')}>{t(l.method)}</a> : t(l.method)}</p>}
+          {l.location && <p class="fam__where">{t(l.location)}</p>}
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <style>
+    .fam { display: grid; grid-template-columns: 29rem minmax(0, 1fr); gap: var(--sp-2) var(--sp-6); align-items: center; padding: var(--sp-4) var(--sp-4) var(--sp-3); }
+    .fam__line { list-style: none; display: flex; align-items: flex-start; }
+    .fam__stop { display: flex; align-items: flex-start; flex: 0 0 auto; }
+    .fam__stop :global(.tile) { width: 6.25rem; }
+    /* the step between two stages: a length of the page's line with what it takes written over it */
+    .fam__step { position: relative; flex: none; width: 5rem; height: 72px; margin-top: var(--sp-1); }
+    .fam__step::before { content: ""; position: absolute; left: 0; right: 0; top: 44px; height: 4px; border-radius: 2px; background: var(--line-c-hi); }
+    /* the words stand on the line and grow upward, however many rows they take */
+    .fam__step span { position: absolute; left: 0; right: 0; bottom: calc(100% - 40px); padding: 0 2px; font-size: var(--text-xs); font-weight: 600; line-height: 1.15; color: var(--ink-2); text-align: center; text-wrap: balance; }
+    .fam__how { display: grid; gap: 2px; justify-items: start; min-width: 0; }
+    .fam__method { font-weight: 700; }
+    .fam__where { font-size: var(--text-sm); color: var(--ink-2); max-width: var(--measure); }
+    @media (max-width: 899px) {
+      .fam { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 479px) {
+      .fam { padding: var(--sp-3) var(--sp-2); }
+      .fam__stop :global(.tile) { width: 5.25rem; padding-inline: 0; --s: 56px !important; }
+      .fam__stop :global(.tile__name) { font-size: 0.8125rem; overflow-wrap: normal; }
+      .fam__step { width: 2.25rem; height: 56px; }
+      .fam__step::before { top: 34px; }
+      .fam__step span { bottom: calc(100% - 30px); left: -0.75rem; right: -0.75rem; font-size: 0.6875rem; }
+    }
+  </style>
+</Base>

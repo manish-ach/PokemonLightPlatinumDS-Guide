@@ -4,7 +4,7 @@ export function getStaticPaths() { return langPaths(); }
 import Base from '../../../layouts/Base.astro';
 import PageHead from '../../../components/PageHead.astro';
 import Plate from '../../../components/Plate.astro';
-import { ALLSPECIES, ALOLAN_BY_BASE, spPath, SPRITE, TYPES, cap, ACQ, STARTER_BASES, PHENOM_BY_MON, OUTBREAK_BY_MON, SAFARI_MONS, HEADBUTT_MONS } from '../../../lib/data.js';
+import { ALLSPECIES, ALOLAN_BY_BASE, spPath, SPRITE, TYPES, cap, ACQ, STARTER_BASES, PHENOM_BY_MON, OUTBREAK_BY_MON, SAFARI_MONS, HEADBUTT_MONS, HONEY_MONS } from '../../../lib/data.js';
 /* The one page allowed to be long: a grid of every entry, filtered in place. */
 /* encounter labels, in the order they stack in a tile's corner */
 const LABELS = [
@@ -12,6 +12,7 @@ const LABELS = [
   ['outbreak', 'Outbreak', 'ob', 'Appears in a daily mass outbreak', (n) => OUTBREAK_BY_MON.has(n)],
   ['safari', 'Safari', 'sf', 'Found in the Safari Zone', (n) => SAFARI_MONS.has(n)],
   ['headbutt', 'Headbutt', 'hb', 'Falls out of trees you Headbutt', (n) => HEADBUTT_MONS.has(n)],
+  ['honey', 'Honey', 'hn', 'Comes to Honey trees', (n) => HONEY_MONS.has(n)],
 ];
 ---
 <Base title="Dex" current="dex" description={t('Every Pokémon in the Zhery regional dex, plus the off-dex gifts and the Alolan forms.')}>
@@ -43,6 +44,7 @@ const LABELS = [
       <button type="button" class="chip" data-tag="outbreak" aria-pressed="false">{t('Mass outbreak')}</button>
       <button type="button" class="chip" data-tag="safari" aria-pressed="false">{t('Safari Zone')}</button>
       <button type="button" class="chip" data-tag="headbutt" aria-pressed="false">{t('Headbutt trees')}</button>
+      <button type="button" class="chip" data-tag="honey" aria-pressed="false">{t('Honey trees')}</button>
       <button type="button" class="btn btn--quiet btn--sm" data-clear>{t('Clear')}</button>
     </div>
   </div>
@@ -111,6 +113,7 @@ const LABELS = [
     .tile__tag--ob { color: var(--warn); background: var(--warn-soft); }
     .tile__tag--sf { color: var(--accent-ink); background: var(--info-soft); }
     .tile__tag--hb { color: var(--odd); background: var(--odd-soft); }
+    .tile__tag--hn { color: var(--honey); background: var(--honey-soft); }
     .tile.is-alolan .tile__tags { visibility: hidden; }
     .tile__flag--al { right: auto; left: 8px; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 2px 4px 0; line-height: 1.2; }
     .tile.is-dimmed { opacity: 0.4; }

@@ -1,0 +1,160 @@
+---
+/* The Panotem aurora: the dates it is up, the rules the game applies to them,
+   and the two evolutions that need it. The calendar is the fixed list in
+   AURORA (src/lib/data.js). A script marks today's date, or the next one, by
+   the clock of the device showing the page. */
+import Shot from './Shot.astro';
+import { AURORA, SPECIES_BY_NAME, NAT_OF, SPRITE, spPath } from '../lib/data.js';
+import { t, isEs, monName } from '../lib/i18n.js';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const total = Object.values(AURORA.days).reduce((a, d) => a + d.length, 0);
+/* on its own page the page title is the heading, so the section's own is left out */
+interface Props { heading?: boolean; }
+const { heading = true } = Astro.props;
+---
+<section class:list={['aur', { block: heading }]} id="aurora" data-aurora data-lang={isEs() ? 'es' : 'en'}
+  data-up={t('The aurora is up now, by this device’s clock. It lasts until 04:59.')}
+  data-next={t('Next aurora date, by this device’s clock: {date}.')}>
+  {heading && <h2>{t('The aurora')} <span class="small muted">{t('{n} fixed dates a year', { n: total })}</span></h2>}
+
+  <div class="aur__cols">
+    <div class="aur__main aur__dates">
+      <p class="aur__lead">{t('The aurora is up on a fixed list of dates that repeats every year, read from the DS clock. They cluster from October to March, the real aurora season, with a few in summer.')}</p>
+      <p class="aur__now" data-aurora-now hidden></p>
+
+      <dl class="aur__cal">
+        {MONTHS.map((m, i) => (
+          <div>
+            <dt>{t(m)}</dt>
+            <dd>
+              {AURORA.days[i + 1].map((d) => <span class="aur__day num" data-aurora-day={`${i + 1}-${d}`}>{d}</span>)}
+              {i === 1 && <span class="aur__day aur__day--leap num" data-aurora-day="2-29" title={t('Only in leap years')}>29</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+
+    <div class="aur__main aur__notes">
+      {/* what the sky does on these maps, by its name: the aurora, snow, or a clear day */}
+      <h3>{t('Weather on these maps')}</h3>
+      <dl class="aur__wx">
+        <div><dt>{t('Aurora')}</dt><dd>{t('The {n} dates above.', { n: total })}</dd></div>
+        <div><dt>{t('Snowy')}</dt><dd>{t('1 January, 12 January, 24 November, 1 December and 26 December.')}</dd></div>
+        <div><dt>{t('Clear day')}</dt><dd>{t('Every other day.')}</dd></div>
+      </dl>
+
+      <ul class="aur__rules">
+        <li>{t('29 February counts in leap years.')}</li>
+        <li>{t('An aurora date runs from 05:00 to 04:59 the next morning: the hours from 00:00 to 04:59 count as the day before.')}</li>
+        <li>{t('After the DS clock is changed, a penalty of up to 24 hours treats the date as 2 January, so there is no aurora.')}</li>
+        <li>{t('The game reads the DS clock, not the clock of the device you are reading this on.')}</li>
+      </ul>
+    </div>
+
+    {/* beside the dates on a wide screen, under them on a narrow one */}
+    <aside class="aur__side">
+      <h3>{t('Evolution under the aurora')}</h3>
+      <p class="aur__window num"><b>21:00</b><span aria-hidden="true">–</span><b>00:59</b></p>
+      <p class="aur__how" set:html={t('Level up on one of these maps while the aurora is up, <b>between 21:00 and 00:59</b>:')} />
+      <ul class="aur__evos">
+        {AURORA.evolves.map((pair) => (
+          <li>
+            {pair.map((name, i) => {
+              const sp = SPECIES_BY_NAME.get(name); const nat = sp?.nat || NAT_OF.get(name); const Tag = sp ? 'a' : 'span';
+              return (<>
+                {i > 0 && <span class="aur__arrow" aria-hidden="true">→</span>}
+                <Tag class="aur__mon" href={sp ? spPath(sp) : undefined}>
+                  {nat ? <img src={SPRITE(nat)} alt="" width="72" height="72" loading="lazy" decoding="async" /> : null}
+                  <b>{monName(name)}</b>
+                </Tag>
+              </>);
+            })}
+          </li>
+        ))}
+      </ul>
+      <div class="aur__shot"><Shot src="SpecialLocations/AuroraBorealisPanotem.webp" title={t('The aurora borealis')} place={t('Island east of the Panotem Islands')} /></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+  /* two columns from a tablet up: the dates, and beside them what evolves
+     under them. On a phone the evolutions come straight after the dates, before
+     the small print. */
+  .aur__cols { display: grid; gap: var(--sp-6); grid-template-areas: "dates" "side" "notes"; }
+  .aur__dates { grid-area: dates; } .aur__notes { grid-area: notes; } .aur__side { grid-area: side; }
+  @media (min-width: 900px) {
+    .aur__cols { grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: auto 1fr; grid-template-areas: "dates side" "notes side"; gap: var(--sp-6) var(--sp-8); align-items: start; }
+  }
+  .aur__main > h3 { margin-bottom: var(--sp-2); font-size: var(--text-md); }
+  .aur__lead { max-width: var(--measure); }
+  /* today's standing, written by the script: a note in the page's "you are here" yellow */
+  .aur__now { margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); max-width: var(--measure); border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--accent-soft); font-weight: 600; }
+  .aur__now[hidden] { display: none; }
+  /* the calendar: a month to a row, its dates as small figures */
+  .aur__cal { margin-top: var(--sp-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .aur__cal > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); }
+  .aur__cal > div + div { border-top: 1px solid var(--line); }
+  .aur__cal dt { font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+  .aur__cal dd { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+  .aur__day { display: inline-grid; place-items: center; min-width: 2rem; height: 1.75rem; padding: 2px 4px 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--text-sm); font-weight: 500; color: var(--ink); }
+  .aur__day--leap { border-style: dashed; border-color: var(--line-strong); background: transparent; color: var(--ink-2); }
+  /* tonight's date is where you are; the next one is ringed */
+  .aur__day.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .aur__day.is-next { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); font-weight: 700; }
+  @media (max-width: 479px) { .aur__cal > div { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); } }
+  .aur__rules { margin-top: var(--sp-4); padding-left: 1.25em; max-width: var(--measure); font-size: var(--text-sm); color: var(--ink-2); display: grid; gap: var(--sp-1); }
+  /* the weather key: the weather's name, the days it holds */
+  .aur__wx { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: var(--text-sm); }
+  .aur__wx > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--sp-3); align-items: baseline; padding: var(--sp-2) var(--sp-3); }
+  .aur__wx > div + div { border-top: 1px solid var(--line); }
+  .aur__wx dt { font-weight: 700; white-space: nowrap; }
+  .aur__wx dd { color: var(--ink-2); }
+  @media (max-width: 479px) { .aur__wx > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+  /* the side panel: the hours, the two evolutions, the sky itself */
+  .aur__side { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--line-c); border-radius: var(--radius); padding: var(--sp-4); display: grid; gap: var(--sp-3); }
+  .aur__side h3 { font-size: var(--text-lg); }
+  .aur__window { display: flex; align-items: baseline; gap: var(--sp-2); font-size: var(--text-2xl); line-height: 1; color: var(--ink); }
+  .aur__window span { color: var(--ink-3); }
+  .aur__how { font-size: var(--text-sm); color: var(--ink-2); }
+  .aur__evos { list-style: none; display: grid; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+  .aur__evos li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: var(--sp-2); }
+  .aur__evos li + li { border-top: 1px solid var(--line); }
+  .aur__mon { display: grid; justify-items: center; gap: 2px; padding: var(--sp-1); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; font-size: var(--text-sm); text-align: center; }
+  .aur__mon img { width: 72px; height: 72px; image-rendering: pixelated; }
+  a.aur__mon:hover { background: var(--surface-2); }
+  a.aur__mon:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+  .aur__arrow { color: var(--line-c-hi); font-size: var(--text-xl); font-weight: 700; }
+  .aur__shot :global(img) { image-rendering: pixelated; }
+  .aur__shot :global(figure) { margin: 0; }
+</style>
+
+<script>
+  /* Marks tonight's date, or the next one. A date runs from 05:00 to 04:59, so
+     the clock is read five hours back before the day is taken from it. */
+  const init = () => {
+    const root = document.querySelector('[data-aurora]');
+    if (!root || root.dataset.wired) return;
+    root.dataset.wired = '1';
+    const cell = (d) => root.querySelector(`[data-aurora-day="${d.getMonth() + 1}-${d.getDate()}"]`);
+    const leap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const up = (d) => !!cell(d) && !(d.getMonth() === 1 && d.getDate() === 29 && !leap(d.getFullYear()));
+    const day = new Date(Date.now() - 5 * 3600 * 1000);
+    const out = root.querySelector('[data-aurora-now]');
+    if (up(day)) {
+      cell(day).classList.add('is-on');
+      out.textContent = root.dataset.up;
+    } else {
+      const next = new Date(day);
+      for (let i = 0; i < 366 && !up(next); i++) next.setDate(next.getDate() + 1);
+      cell(next)?.classList.add('is-next');
+      const when = next.toLocaleDateString(root.dataset.lang, { day: 'numeric', month: 'long' });
+      out.textContent = root.dataset.next.replace('{date}', when);
+    }
+    out.hidden = false;
+  };
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>

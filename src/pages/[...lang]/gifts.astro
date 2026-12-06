@@ -1,48 +1,140 @@
 ---
-import { langPaths, t } from '../../lib/i18n.js';
+import { langPaths, t, itemName } from '../../lib/i18n.js';
 export function getStaticPaths() { return langPaths(); }
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import Mon from '../../components/Mon.astro';
-import { CARDS, href, pic, MEDALS, medalIcon, slug } from '../../lib/data.js';
+import MonTile from '../../components/MonTile.astro';
+import { CARDS, href, pic, MEDALS, medalIcon, slug, SPRITE, SPRITE_ITEM, NAT_OF, SPECIES_BY_NAME } from '../../lib/data.js';
 const medalOf = (name) => MEDALS.find((m) => m.name === name);
 /* "April 2026" → "abril de 2026" on a Spanish page */
-const when = (date) => { if (!date) return t('From the start'); const [m, y] = date.split(' '); return t('{month} {year}', { month: t(m), year: y }); };
+const when = (date) => { const [m, y] = date.split(' '); return t('{month} {year}', { month: t(m), year: y }); };
+/* what is drawn on the card's plate: the art the real card carries where the
+   guide knows it, otherwise the Pokémon or medal the card gives */
+const natOf = (n) => SPECIES_BY_NAME.get(n)?.nat || NAT_OF.get(n);
+const artOf = (c) => {
+  const list = c.art || (Array.isArray(c.species) ? c.species.map((mon) => ({ mon })) : c.species ? [{ mon: c.species, shiny: !!c.shiny }]
+    : c.medal && medalOf(c.medal) ? [{ medal: c.medal }] : []);
+  /* sprites are 96px squares with air around the Pokémon; shown at half size
+     they land on whole pixels on a 2x screen and scale smoothly on a 1x one */
+  return list.map((a) => a.mon ? { src: SPRITE(natOf(a.mon), a.shiny), kind: 'mon' }
+    : a.egg ? { src: SPRITE('egg'), kind: 'mon' }
+    : a.sprite ? { src: SPRITE_ITEM(a.sprite), kind: 'bag' }
+    : a.item ? { src: pic(`items/${a.item}`), kind: 'icon' }
+    : { src: pic(`MedalIcons/${medalIcon(medalOf(a.medal))}`), kind: 'icon' });
+};
 ---
 <Base title={t('Mystery Gift')} current="gifts" description={t('Every Wonder Card distributed for Pokémon Light Platinum DS, in the order they went out.')}>
   <PageHead title={t('Mystery Gift')} note={t('Wonder Cards from the PokeHacking online service, dated when they went out.')}>
     <p class="count"><output>{CARDS.length}</output> {t('cards')}</p>
   </PageHead>
 
-  {/* the cards went out one after another, so they are stops on a line, oldest first */}
-  <ol class="track wcards">
-    {CARDS.map((c) => (
-      <li>
-        <article class="track__stop">
-          <span class="track__dot"></span>
-          <div class="track__body wcard">
-            <p class="wcard__when">{when(c.date)}</p>
-            <h2 class="track__name">{c.title}</h2>
-            <p class="wcard__text">{t(c.body)}</p>
-            {c.gives && Array.isArray(c.species) && <p class="small">{t(c.gives)}</p>}
-            <div class="wcard__gives">
-              {Array.isArray(c.species) ? c.species.map((s) => <Mon name={s} />) : c.species ? <Mon name={c.species} shiny={!!c.shiny} />
-                : c.medal && medalOf(c.medal) ? <a class="mon" href={href(`medals/#${slug(c.medal)}`)}><img src={pic(`MedalIcons/${medalIcon(medalOf(c.medal))}`)} alt="" width="28" height="28" loading="lazy" decoding="async" />{t('{name} medal', { name: c.medal })}</a>
-                : <p class="small">{t(c.gives)}</p>}
+  {/* each gift is one block: the Wonder Card it arrives on, and joined to its
+     foot what the guide adds — what you get, large enough to recognise, and
+     what to know about it. Blocks in a row share one height. */}
+  <ol class="wcs">
+    {CARDS.map((c) => {
+      const many = Array.isArray(c.species);
+      return (
+        <li class="wcs__item" id={slug(c.title)}>
+          <article class:list={['wc', { 'wc--gold': !c.date }]}>
+            <header class="wc__top">
+              <p class="wc__label">{t('Wonder Card')}</p>
+              <p class="wc__plate" aria-hidden="true">
+                {artOf(c).map((a) => <i class={`is-${a.kind}`}><img src={a.src} alt="" width="48" height="48" loading="lazy" decoding="async" /></i>)}
+              </p>
+            </header>
+            <div class="wc__box">
+              <h2 class="wc__title">{c.title}</h2>
+              <p class="wc__text">{t(c.body)}</p>
             </div>
-            {c.note && <p class="wcard__note">{t(c.note)}</p>}
+            {c.date && <p class="wc__date"><span>{t('Date')}</span><b>{when(c.date)}</b></p>}
+          </article>
+          <div class="wc__get">
+            {many && c.gives && <p class="wc__lead">{t(c.gives)}</p>}
+            {many ? <div class="wc__mons">{c.species.map((sp) => <MonTile name={sp} size={64} />)}</div>
+              : c.species ? <MonTile name={c.species} shiny={!!c.shiny} size={96} plates row />
+              : c.medal && medalOf(c.medal) ? (
+                <a class="wc__medal" href={href(`medals/#${slug(c.medal)}`)}>
+                  <img src={pic(`MedalIcons/${medalIcon(medalOf(c.medal))}`)} alt="" width="64" height="64" loading="lazy" decoding="async" />
+                  <b>{t('{name} medal', { name: c.medal })}</b>
+                </a>
+              ) : <p class="wc__lead wc__lead--big">{t(c.gives)}</p>}
+            {(c.items || []).map((it) => (
+              <p class="wc__item"><img src={SPRITE_ITEM(it.sprite)} alt="" width="30" height="30" loading="lazy" decoding="async" /><b>{itemName(it.name)}</b>{it.n > 1 && <span class="num">×{it.n}</span>}</p>
+            ))}
+            {(c.note || !c.date) && <p class="wc__note">{!c.date && <span class="pill">{t('From the start')}</span>}{c.note && t(c.note)}</p>}
           </div>
-        </article>
-      </li>
-    ))}
+        </li>
+      );
+    })}
   </ol>
 
   <style>
-    .wcards { max-width: 46rem; }
-    .wcard { gap: var(--sp-2); }
-    .wcard__when { font: 700 var(--text-sm) var(--mono); color: var(--ink-2); }
-    .wcard__text { color: var(--ink-2); max-width: var(--measure); }
-    .wcard__gives { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
-    .wcard__note { font-size: var(--text-sm); color: var(--ink-3); max-width: var(--measure); }
+    /* Wonder Cards keep their own colours in both themes, like type plates:
+       they are pictures of a thing in the game, not part of the guide's chrome. */
+    .wcs { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--sp-4); }
+    /* card and foot share the row's two tracks, so every card in a row is one
+       height and every foot ends on the same line */
+    .wcs__item { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; scroll-margin-top: calc(var(--bar-h) + var(--sp-3)); }
+
+    .wc {
+      --wc-edge: oklch(0.44 0.06 285); --wc-bar: oklch(0.52 0.08 285); --wc-ink: oklch(0.24 0.04 280);
+      position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: var(--sp-2);
+      min-height: 13.5rem; padding: var(--sp-3) var(--sp-3) var(--sp-2);
+      border: 3px solid var(--wc-edge); border-radius: 12px 12px 0 0; color: var(--wc-ink);
+      background: linear-gradient(140deg, oklch(0.86 0.08 315), oklch(0.82 0.08 290) 42%, oklch(0.80 0.07 235));
+    }
+    .wc--gold {
+      --wc-edge: oklch(0.47 0.08 100); --wc-bar: oklch(0.52 0.08 285);
+      background: linear-gradient(165deg, oklch(0.80 0.12 45), oklch(0.84 0.10 80) 48%, oklch(0.76 0.09 108));
+    }
+    /* the rings printed on the card, rippling out from its lower left corner */
+    .wc::before {
+      content: ""; position: absolute; z-index: -1; left: -30%; bottom: -70%; width: 110%; aspect-ratio: 1; border-radius: 50%;
+      background: repeating-radial-gradient(circle, oklch(0.6 0.14 300 / 0.16) 0 11%, transparent 11% 22%);
+    }
+    .wc--gold::before { background: repeating-radial-gradient(circle, oklch(0.62 0.16 35 / 0.2) 0 11%, transparent 11% 22%); }
+    /* and the pale sweep behind the plate, top right */
+    .wc::after {
+      content: ""; position: absolute; z-index: -1; right: -12%; top: -55%; width: 70%; aspect-ratio: 1; border-radius: 50%;
+      background: oklch(0.97 0.03 220 / 0.55);
+    }
+    .wc--gold::after { background: oklch(0.95 0.07 95 / 0.5); }
+
+    .wc__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding-left: var(--sp-2); }
+    .wc__label { font-size: var(--text-sm); font-weight: 500; text-shadow: 0 0 6px oklch(1 0 0 / 0.9), 0 0 2px oklch(1 0 0 / 0.9); }
+    .wc__plate { display: flex; justify-content: center; align-items: flex-end; gap: 0; min-width: 7rem; height: 2.5rem; padding: 0 var(--sp-1); border: 2px solid oklch(1 0 0); border-radius: 8px; background: oklch(0.93 0.06 335); }
+    .wc__plate i { position: relative; display: block; width: 40px; height: 36px; }
+    /* each picture stands on its own little shadow */
+    .wc__plate i::before { content: ""; position: absolute; left: 4px; right: 4px; bottom: 2px; height: 9px; border-radius: 50%; background: oklch(0.82 0.11 320); }
+    .wc__plate img { position: absolute; left: 50%; bottom: -2px; width: 48px; height: 48px; max-width: none; transform: translateX(-50%); object-fit: contain; }
+    .wc__plate .is-icon img { width: 32px; height: 32px; bottom: 3px; }
+    /* bag items are 30px drawings: shown at their own size, pixel for pixel */
+    .wc__plate .is-bag img { width: 30px; height: 30px; bottom: 3px; image-rendering: pixelated; }
+
+    .wc__box { flex: 1; display: flex; flex-direction: column; border: 2px solid var(--wc-edge); border-radius: 8px; background: oklch(0.975 0.012 285 / 0.84); overflow: hidden; }
+    .wc--gold .wc__box { background: oklch(0.965 0.02 90 / 0.86); }
+    .wc__title { padding: 5px var(--sp-2) 3px; background: var(--wc-bar); color: oklch(1 0 0); font-size: var(--text-md); font-weight: 800; line-height: 1.25; letter-spacing: 0; }
+    .wc__text { padding: var(--sp-2); font-size: var(--text-sm); line-height: 1.4; }
+    .wc__date { align-self: center; display: flex; align-items: stretch; margin-left: 28%; min-width: 58%; border: 2px solid var(--wc-edge); border-radius: 6px; overflow: hidden; background: oklch(0.975 0.012 285 / 0.9); font-size: var(--text-xs); line-height: 1; }
+    .wc__date span { padding: 4px var(--sp-2) 2px; background: var(--wc-bar); color: oklch(1 0 0); font-weight: 800; min-width: 3.75rem; }
+    .wc__date b { padding: 4px var(--sp-2) 2px; font-weight: 600; }
+
+    /* the foot: joined to the card, on the guide's own surface */
+    .wc__get { display: grid; gap: var(--sp-2); align-content: start; padding: var(--sp-3); background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; }
+    .wc__get > :global(.tile--row) { --s: 96px; margin: calc(-1 * var(--sp-2)) 0 calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2)); }
+    .wc__get > :global(.tile--row .tile__name) { font-size: var(--text-lg); }
+    .wc__mons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); }
+    .wc__lead { font-size: var(--text-sm); color: var(--ink-2); }
+    .wc__lead--big { font-size: var(--text-md); font-weight: 700; color: var(--ink); }
+    .wc__medal { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--sp-3); align-items: center; padding: var(--sp-1); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; font-size: var(--text-lg); }
+    .wc__medal img { width: 64px; height: 64px; object-fit: contain; }
+    .wc__medal:hover { background: var(--surface-2); }
+    .wc__medal:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+    .wc__item { display: flex; align-items: center; gap: var(--sp-2); padding-left: calc(var(--sp-1) + 17px); font-size: var(--text-md); }
+    .wc__item img { width: 30px; height: 30px; image-rendering: pixelated; }
+    .wc__item .num { color: var(--ink-2); font-weight: 700; }
+    .wc__note { font-size: var(--text-sm); line-height: 1.45; color: var(--ink-2); }
+    .wc__note .pill { margin-right: var(--sp-2); }
   </style>
 </Base>
